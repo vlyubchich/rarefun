@@ -32,7 +32,10 @@
 #' \eqn{p_v(u)} which asymmetrically penalizes over- and under-prediction based on the
 #' target quantile \eqn{v}.
 #'
-#' @seealso \code{\link{partial_qrf}} for partial dependence with quantile random forests.
+#' @seealso \code{\link{partial_qrf}} for partial dependence with quantile random forests,
+#'   and \code{\link{pinball_loss}} for the loss function used by \code{ATWE} and
+#'   \code{\link{permutation_test_qr}} for permutation tests of the goodness-of-fit measures 
+#'   in quantile regression.
 #'
 #' @references
 #' \insertAllCited{}
@@ -79,16 +82,17 @@ gof_qr <- function(obs, pred, quantiles = NULL) {
     if (!is.null(quantiles) && (length(quantiles) != ncol(pred))) {
         stop("number of columns in 'pred' should match length(quantiles). Try setting 'quantiles = NULL'")
     }
-    # pv function as in Eq 2 of Haupt et al. (2011)
-    pv <- function(v, u) {
-        (v - (u < 0)) * u
-    }
-    out <- sapply(1:ncol(pred), function(i) {
-        e <- obs - pred[,i]
+    out <- sapply(seq_len(ncol(pred)), function(i) {
+        prediction_loss <- pinball_loss(obs, pred[,i], quantiles[i])
         # R1 function as in Eq 10 of Haupt et al. (2011)
-        R1 <- 1 - sum(pv(quantiles[i], e)) / sum(pv(quantiles[i], obs - stats::quantile(obs, probs = quantiles[i])))
+        baseline_loss <- pinball_loss(
+            obs,
+            stats::quantile(obs, probs = quantiles[i]),
+            quantiles[i]
+        )
+        R1 <- 1 - prediction_loss / baseline_loss
         # ATME function as in Eq 11 of Haupt et al. (2011)
-        ATWE <- mean(pv(quantiles[i], e))
+        ATWE <- prediction_loss
         c(R1 = R1, ATWE = ATWE)
     })
     colnames(out) <- paste0("quantile= ", quantiles)

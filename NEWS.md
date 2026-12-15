@@ -11,3 +11,8 @@
 * Added `mcc()` for Matthews Correlation Coefficient calculation
 * Added `partial_qrf()` for partial quantile random forest analysis
 * Added `kneedle()` for knee point detection in curves
+
+## Development
+
+* Added `pinball_loss()` as the shared quantile-loss calculation used by `gof_qr()`.
+* Added `permutation_test_qr()` for permutation-based inference on `R1` and pinball loss.

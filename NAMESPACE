@@ -5,6 +5,8 @@ export(kneedle)
 export(match_spatial_points)
 export(mcc)
 export(partial_qrf)
+export(permutation_test_qr)
+export(pinball_loss)
 export(rare_dbscan)
 export(rare_heatwaves)
 export(rare_iforest)
@@ -12,20 +14,26 @@ export(rare_residuals)
 importFrom(RANN,nn2)
 importFrom(Rdpack,reprompt)
 importFrom(boot,tsboot)
-importFrom(dbscan,dbscan)
-importFrom(dbscan,kNNdist)
+importFrom(dbscan,
+  dbscan,
+  kNNdist
+)
 importFrom(geosphere,distGeo)
-importFrom(isotree,isolation.forest)
-importFrom(isotree,predict.isolation_forest)
+importFrom(isotree,
+  isolation.forest,
+  predict.isolation_forest
+)
 importFrom(pdp,partial)
-importFrom(stats,chisq.test)
-importFrom(stats,lm)
-importFrom(stats,loess)
-importFrom(stats,na.pass)
-importFrom(stats,predict)
-importFrom(stats,quantile)
-importFrom(stats,rmultinom)
-importFrom(stats,setNames)
-importFrom(stats,spec.pgram)
-importFrom(stats,stl)
-importFrom(stats,ts)
+importFrom(stats,
+  chisq.test,
+  lm,
+  loess,
+  na.pass,
+  predict,
+  quantile,
+  rmultinom,
+  setNames,
+  spec.pgram,
+  stl,
+  ts
+)

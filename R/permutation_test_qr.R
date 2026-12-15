@@ -1,0 +1,208 @@
+#' Permutation Test for Quantile Regression Goodness of Fit
+#'
+#' Test the quantile-regression goodness-of-fit statistics by permuting the
+#' response, refitting the model, and evaluating each refit on the permuted
+#' data. Responses are shuffled globally unless \code{group_col} is supplied,
+#' in which case they are shuffled separately within each group. The test
+#' returns an upper-tail p-value for \code{R1} and a lower-tail p-value for
+#' pinball loss.
+#'
+#' @param data A non-empty data frame used for fitting and prediction.
+#' @param model Fitted model used to obtain predictions for the observed data.
+#'   May be \code{NULL} when \code{observed_predictions} is supplied.
+#' @param response_col Name of the numeric response column in \code{data}.
+#' @param quantiles Unique numeric quantiles strictly between 0 and 1.
+#' @param fit_fn Function that fits a model from a data frame; called as
+#'   \code{fit_fn(permuted_data)} for each permutation.
+#' @param predict_fn Function that returns predictions; called as
+#'   \code{predict_fn(model, data, quantiles)}.
+#' @param group_col Optional name of a grouping column. If \code{NULL},
+#'   responses are permuted globally.
+#' @param observed_predictions Optional predictions for the observed data. If
+#'   \code{NULL}, they are obtained using \code{predict_fn} and \code{model}.
+#' @param MC Number of Monte Carlo permutations. Defaults to 999.
+#' @param seed Optional random seed. When supplied, the caller's existing R
+#'   random-number state is restored on exit.
+#'
+#' @return A list containing observed statistics, permutation distributions,
+#'   and Monte Carlo p-values for \code{R1} and pinball loss. Statistics and
+#'   p-values are named by quantile; permutation distributions have one row per
+#'   replicate and one column per quantile.
+#'
+#' @details
+#' Each permutation refits the model and scores it on the same permuted rows.
+#' The Monte Carlo p-values use the plus-one correction. Larger \code{R1}
+#' values are considered more extreme; smaller pinball-loss values are
+#' considered more extreme. A separate p-value is returned for each quantile;
+#' no adjustment for multiple testing is applied.
+#'
+#' @seealso \code{\link{gof_qr}}, \code{\link{pinball_loss}}
+#'
+#' @export
+#'
+#' @examples
+#' toy_data <- data.frame(y = c(1, 2, 4, 5, 7, 8))
+#' toy_fit <- function(data) mean(data$y)
+#' toy_predict <- function(model, data, quantiles) {
+#'   matrix(model, nrow = nrow(data), ncol = length(quantiles))
+#' }
+#' permutation_test_qr(
+#'   data = toy_data,
+#'   model = toy_fit(toy_data),
+#'   response_col = "y",
+#'   quantiles = 0.5,
+#'   fit_fn = toy_fit,
+#'   predict_fn = toy_predict,
+#'   MC = 19,
+#'   seed = 1
+#' )
+permutation_test_qr <- function(data,
+                                model = NULL,
+                                response_col,
+                                quantiles,
+                                fit_fn,
+                                predict_fn,
+                                group_col = NULL,
+                                observed_predictions = NULL,
+                                MC = 999,
+                                seed = NULL) {
+    if (!is.data.frame(data) || nrow(data) == 0L) {
+        stop("'data' must be a non-empty data frame.")
+    }
+    if (!is.character(response_col) || length(response_col) != 1L ||
+        is.na(response_col) || !nzchar(response_col)) {
+        stop("'response_col' must be a single column name.")
+    }
+    if (!response_col %in% names(data)) {
+        stop("'data' must contain the response_col.")
+    }
+    if (!is.null(group_col) &&
+        (!is.character(group_col) || length(group_col) != 1L ||
+         is.na(group_col) || !nzchar(group_col) || !group_col %in% names(data))) {
+        stop("'group_col' must be NULL or the name of a column in 'data'.")
+    }
+    if (!is.null(group_col) && identical(group_col, response_col)) {
+        stop("'group_col' must differ from 'response_col'.")
+    }
+    response <- data[[response_col]]
+    if (!is.numeric(response) || any(!is.finite(response))) {
+        stop("The response column must contain only finite numeric values.")
+    }
+    if (!is.null(group_col) && anyNA(data[[group_col]])) {
+        stop("The grouping column must not contain missing values.")
+    }
+    if (!is.numeric(quantiles) || length(quantiles) == 0L ||
+        any(!is.finite(quantiles)) || any(quantiles <= 0 | quantiles >= 1) ||
+        anyDuplicated(quantiles)) {
+        stop("'quantiles' must contain unique finite values strictly between 0 and 1.")
+    }
+    if (!is.numeric(MC) || length(MC) != 1L || !is.finite(MC) ||
+        MC < 1 || MC %% 1 != 0 || MC > .Machine$integer.max) {
+        stop("'MC' must be a positive integer.")
+    }
+    if (!is.function(fit_fn) || !is.function(predict_fn)) {
+        stop("'fit_fn' and 'predict_fn' must be functions.")
+    }
+    if (is.null(observed_predictions) && is.null(model)) {
+        stop("Supply 'model' or provide 'observed_predictions'.")
+    }
+    if (!is.null(seed) &&
+        (!is.numeric(seed) || length(seed) != 1L || !is.finite(seed) ||
+         seed < 0 || seed %% 1 != 0 || seed > .Machine$integer.max)) {
+        stop("'seed' must be NULL or a non-negative integer.")
+    }
+
+    rows_by_group <- if (is.null(group_col)) {
+        list(seq_len(nrow(data)))
+    } else {
+        split(seq_len(nrow(data)), data[[group_col]], drop = TRUE)
+    }
+    if (!any(lengths(rows_by_group) > 1L)) {
+        stop("At least one permutation group must contain two or more rows.")
+    }
+
+    quantile_names <- paste0("quantile= ", quantiles)
+    get_statistics <- function(actual, predictions) {
+        if (!is.numeric(predictions) ||
+            !(is.null(dim(predictions)) || is.matrix(predictions))) {
+            stop("'predict_fn' must return a numeric vector or matrix.")
+        }
+        predictions <- as.matrix(predictions)
+        if (nrow(predictions) != length(actual) ||
+            ncol(predictions) != length(quantiles)) {
+            stop("Predictions must have one row per data row and one column per quantile.")
+        }
+        if (any(!is.finite(predictions))) {
+            stop("Predictions must contain only finite numeric values.")
+        }
+        metrics <- gof_qr(actual, predictions, quantiles = quantiles)
+        list(
+            R1 = stats::setNames(as.numeric(metrics["R1", ]), quantile_names),
+            pinball_loss = stats::setNames(as.numeric(metrics["ATWE", ]), quantile_names)
+        )
+    }
+
+    if (is.null(observed_predictions)) {
+        observed_predictions <- predict_fn(model, data, quantiles)
+    }
+    observed <- get_statistics(response, observed_predictions)
+
+    if (!is.null(seed)) {
+        had_random_seed <- exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
+        if (had_random_seed) {
+            old_random_seed <- get(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
+        }
+        on.exit({
+            if (had_random_seed) {
+                assign(".Random.seed", old_random_seed, envir = .GlobalEnv)
+            } else if (exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)) {
+                rm(".Random.seed", envir = .GlobalEnv)
+            }
+        }, add = TRUE)
+        set.seed(seed)
+    }
+
+    permutation_R1 <- matrix(
+        NA_real_, nrow = as.integer(MC), ncol = length(quantiles),
+        dimnames = list(NULL, quantile_names)
+    )
+    permutation_pinball_loss <- permutation_R1
+    for (i in seq_len(MC)) {
+        permuted_data <- data
+        for (row_indices in rows_by_group) {
+            permuted_data[[response_col]][row_indices] <-
+                response[row_indices][sample.int(length(row_indices))]
+        }
+
+        permutation_model <- fit_fn(permuted_data)
+        permutation_predictions <- predict_fn(
+            permutation_model, permuted_data, quantiles
+        )
+        permutation_statistics <- get_statistics(
+            permuted_data[[response_col]], permutation_predictions
+        )
+        permutation_R1[i, ] <- permutation_statistics$R1
+        permutation_pinball_loss[i, ] <- permutation_statistics$pinball_loss
+    }
+
+    p_value_R1 <- vapply(seq_along(quantiles), function(i) {
+        (1 + sum(permutation_R1[, i] >= observed$R1[i])) / (MC + 1)
+    }, numeric(1))
+    p_value_pinball_loss <- vapply(seq_along(quantiles), function(i) {
+        (1 + sum(permutation_pinball_loss[, i] <= observed$pinball_loss[i])) / (MC + 1)
+    }, numeric(1))
+    names(p_value_R1) <- quantile_names
+    names(p_value_pinball_loss) <- quantile_names
+
+    list(
+        observed_R1 = observed$R1,
+        permutation_R1 = permutation_R1,
+        p_value_R1 = p_value_R1,
+        observed_pinball_loss = observed$pinball_loss,
+        permutation_pinball_loss = permutation_pinball_loss,
+        p_value_pinball_loss = p_value_pinball_loss,
+        quantiles = quantiles,
+        MC = as.integer(MC),
+        group_col = group_col
+    )
+}
