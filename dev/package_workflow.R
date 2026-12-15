@@ -10,5 +10,8 @@ devtools::test()
 # Build the package tarball for CRAN submission
 devtools::build(vignettes = FALSE)
 
+# Add a GitHub Actions workflow for checking the package
+usethis::use_github_action("check-standard")
+
 # Check the package for CRAN submission with --as-cran option
 devtools::check(cran = TRUE, args = "--as-cran")
