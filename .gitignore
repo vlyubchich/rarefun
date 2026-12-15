@@ -23,6 +23,7 @@
 .C
 .quarto
 .vscode
+.posit
 
 # produced vignettes
 vignettes/*.html
@@ -35,6 +36,7 @@ pub/
 
 # large files used for development but not part of the package
 dev/*.html
+dev/*/*.html
 dev/*.pdf
 
 # OAuth2 token, see https://github.com/hadley/httr/releases/tag/v0.3

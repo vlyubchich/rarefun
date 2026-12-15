@@ -10,6 +10,7 @@
 ^\.github$
 ^\.C
 ^\.quarto
+^\.posit
 ^\.vscode
 
 ^LICENSE\.md$
@@ -18,9 +19,12 @@
 
 ^README\.md$
 
-# Ignore vignettes from the build
-^vignettes$
-^vignettes/
+# Ignore locally knitted vignette artifacts (vignettes are built by R CMD build)
+^vignettes/.*\.html$
+^vignettes/.*\.R$
+^vignettes/.*_files$
+^doc$
+^Meta$
 
 # Ignore temporary manuscript workspace
 ^pub$

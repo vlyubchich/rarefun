@@ -22,9 +22,24 @@
 
 - **Statistical Methods:**
   - Matthews Correlation Coefficient (`mcc`), including bootstrap confidence intervals
-  - Goodness-of-fit metrics (R1, ATWE) for quantile regression (`gof_qr`)
-  - Partial dependence plots for quantile random forest (`partial_qrf`)
   - Kneedle algorithm for knee point detection (`kneedle`)
+
+- **Quantile Regression:**
+  - Partial dependence for quantile random forests and linear quantile regression (`partial_qrf`)
+  - Pinball loss (`pinball_loss`) and goodness-of-fit metrics R1 and ATWE (`gof_qr`)
+  - Permutation tests of quantile regression model skill (`permutation_test_qr`)
+
+## Vignettes
+
+```r
+vignette("getting-started", package = "rarefun")    # overview
+vignette("rare-events", package = "rarefun")        # rare events: identification, visualization, testing
+vignette("qr-interpretation", package = "rarefun")  # partial dependence for quantile regression
+vignette("qr-goodness-of-fit", package = "rarefun") # goodness of fit for quantile regression
+```
+
+To build the vignettes when installing from GitHub, use
+`devtools::install_github("vlyubchich/rarefun", build_vignettes = TRUE)`.
 
 ## Installation
 

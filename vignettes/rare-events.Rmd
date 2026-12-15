@@ -1,0 +1,620 @@
+---
+title: "Rare events: identification, visualization, and testing"
+output:
+    bookdown::html_document2:
+        base_format: rmarkdown::html_vignette
+        fig_caption: yes
+        toc: true
+        toc_depth: 3
+bibliography: references.bib
+vignette: >
+  %\VignetteIndexEntry{Rare events: identification, visualization, and testing}
+  %\VignetteEncoding{UTF-8}
+  %\VignetteEngine{knitr::rmarkdown}
+editor_options: 
+  chunk_output_type: console
+---
+
+```{r, include = FALSE}
+options(width = 100)
+knitr::opts_chunk$set(
+    collapse = TRUE,
+    comment = "#>",
+    eval = TRUE,
+    fig.width = 8,
+    fig.height = 5,
+    out.width = "90%",
+    dpi = 150,
+    message = FALSE
+)
+has_fsadata <- requireNamespace("FSAdata", quietly = TRUE)
+has_heatwaver <- requireNamespace("heatwaveR", quietly = TRUE)
+```
+
+## Introduction
+
+This vignette shows how to identify rare events (anomalies) in time series with `rarefun`, visualize them, and test whether rare events in two series co-occur more often than expected by chance.
+The workflow is:
+
+1. remove the smooth trend (and seasonality) from a series and flag unusual residuals with `rare_residuals()`, which uses the isolation forest [@Liu_etal_2008] and DBSCAN [@Ester_etal_1996];
+2. plot the flagged events;
+3. quantify the association between two sets of rare events with the Matthews correlation coefficient using `mcc()`;
+4. for daily temperature data, detect prolonged heatwaves and cold spells with `rare_heatwaves()` [@Hobday_etal_2016].
+
+```{r}
+library(rarefun)
+library(dplyr)
+library(ggplot2)
+theme_set(theme_minimal())
+library(patchwork)
+```
+
+
+## Residual-based anomaly detection (non-seasonal time series)
+
+### Minimal example
+
+As a minimal example, we use the built-in `BJsales` and `BJsales.lead` non-seasonal time series (Figure \@ref(fig:BJsales)).
+The leading indicator `BJsales.lead` is known to lead `BJsales` by about 3 time steps, which makes these series convenient for illustrating tests of lagged associations.
+
+```{r}
+#| label: BJsales
+#| fig-cap: "BJsales and BJsales.lead time series."
+
+par(mfrow = c(1, 2))
+plot(BJsales, ylab = "BJsales", xlab = "Time", las = 1)
+grid()
+plot(BJsales.lead, ylab = "BJsales.lead", xlab = "Time", las = 1)
+grid()
+par(mfrow = c(1, 1))
+```
+
+**First, detect anomalies** in each time series using the function `rare_residuals()`, which removes smooth trends and identifies rare events in the residuals.
+Since the trends in the data are not very smooth, we use a small span for the locally weighted regression (LOESS) smoother, for the smooth to be more local.
+We use `ntrees = 100` for the isolation forest to speed up the computation (increase `ntrees` for more consistent results).
+
+```{r}
+set.seed(123)
+res_sales <- rare_residuals(BJsales,
+                            loess_args = list(span = 0.1),
+                            iforest_args = list(ntrees = 100))
+res_lead <- rare_residuals(BJsales.lead,
+                           loess_args = list(span = 0.1),
+                           iforest_args = list(ntrees = 100))
+```
+
+**Second, visualize the identified anomalies** (Figure \@ref(fig:rareBJsales)).
+
+```{r}
+#| label: rareBJsales
+#| fig-cap: "Anomalies detected in BJsales and BJsales.lead using isolation forest."
+
+p1 <- ggplot(res_sales$data, aes(x = time, y = value)) +
+    geom_line(color = "gray50") +
+    geom_point(data = subset(res_sales$data, is_anomaly_iforest),
+               color = "red", size = 2) +
+    labs(title = "BJsales with rare events identified with isolation forest",
+         x = "Time", y = "BJsales")
+
+p2 <- ggplot(res_lead$data, aes(x = time, y = value)) +
+    geom_line(color = "gray50") +
+    geom_point(data = subset(res_lead$data, is_anomaly_iforest),
+               color = "red", size = 2) +
+    labs(title = "BJsales.lead with rare events identified with isolation forest",
+         x = "Time", y = "BJsales.lead")
+
+p1 + p2 + plot_layout(ncol = 1, axes = "collect")
+```
+
+**Third, study the associations** between the rare events in these two time series.
+Use `ts = TRUE` so that the time series structure is taken into account (block bootstrap) when computing the p-value for the Matthews correlation coefficient (MCC).
+The `positive_class` argument defines the label for the rare events.
+The contemporaneous associations are as follows:
+
+```{r}
+res0 <- mcc(res_sales$data$is_anomaly_iforest,
+            res_lead$data$is_anomaly_iforest,
+            positive_class = "TRUE",
+            ts = TRUE)
+res0$mcc_bootstrap_pv
+res0$chi_square_test$p.value
+```
+
+Since `BJsales.lead` leads `BJsales` by about 3 time steps, we also explore associations between rare events at lag 3 (now displaying all outputs of the function):
+
+```{r}
+mcc(res_sales$data$is_anomaly_iforest,
+    dplyr::lag(res_lead$data$is_anomaly_iforest, 3),
+    positive_class = "TRUE",
+    ts = TRUE)
+```
+
+**Finally, extract the identified rare events** for `BJsales.lead` and classify them as positive or negative anomalies:
+
+```{r}
+res_lead$data |>
+    filter(is_anomaly_iforest) |>
+    mutate(type = ifelse(residual > 0, "positive", "negative")) |>
+    select(time, value, type)
+```
+
+
+### Extended analysis
+
+The function `rare_residuals()` also applies the DBSCAN method by default (Figure \@ref(fig:rareBJsalesDBSCAN); the argument `method` controls which methods are used), and the same analysis with `mcc()` can be performed on the DBSCAN flags.
+
+```{r}
+#| label: rareBJsalesDBSCAN
+#| fig-cap: "Anomalies detected in BJsales and BJsales.lead using DBSCAN."
+
+p1 <- ggplot(res_sales$data, aes(x = time, y = value)) +
+    geom_line(color = "gray50") +
+    geom_point(data = subset(res_sales$data, is_anomaly_dbscan),
+               color = "red", size = 2) +
+    labs(title = "BJsales with rare events identified with DBSCAN",
+         x = "Time", y = "BJsales")
+
+p2 <- ggplot(res_lead$data, aes(x = time, y = value)) +
+    geom_line(color = "gray50") +
+    geom_point(data = subset(res_lead$data, is_anomaly_dbscan),
+               color = "red", size = 2) +
+    labs(title = "BJsales.lead with rare events identified with DBSCAN",
+         x = "Time", y = "BJsales.lead")
+
+p1 + p2 + plot_layout(ncol = 1, axes = "collect")
+```
+
+The `rare_residuals()` output provides anomaly scores for each method that can be used to customize the anomaly detection further.
+The scores range from 0 to 1, with higher values indicating more anomalous points.
+Thus, we can make the threshold more or less strict without re-running the code.
+For example, a sensitivity analysis counting the number of rare events for several isolation forest thresholds:
+
+```{r}
+thresholds <- seq(0.4, 0.9, by = 0.1)
+results_list <- sapply(thresholds, function(thresh)
+    sum(res_sales$data$score_iforest > thresh)
+)
+names(results_list) <- paste0("Threshold_", thresholds)
+results_list
+```
+
+The output also contains the original data (`value`) and the residuals from the LOESS/STL smoother (`residual`), which can be analyzed further (Figure \@ref(fig:trendBJsales)).
+
+```{r}
+#| label: trendBJsales
+#| fig-cap: "BJsales trend and residuals."
+
+p1 <- ggplot(res_sales$data, aes(x = time, y = value - residual)) +
+    geom_line() +
+    labs(title = "BJsales trend", x = "Time", y = "BJsales")
+
+p2 <- ggplot(res_sales$data, aes(x = time, y = residual)) +
+    geom_line() +
+    labs(title = "BJsales trend residuals", x = "Time", y = "BJsales")
+
+p1 + p2 + plot_layout(ncol = 1, axes = "collect")
+```
+
+If you would like to remove trends in a different way (for example, `diff(BJsales)`) or bypass the trend removal step, use the functions `rare_iforest()` and `rare_dbscan()` directly (see [Supporting functions]).
+
+
+### Fisheries example: salmon productivity and sea surface temperature
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(eval = has_fsadata)
+```
+
+The dataset `PSalmonAK` from the package `FSAdata` contains harvest, escapement (spawners), and returns of pink salmon (*Oncorhynchus gorbuscha*) in northern Southeast Alaska, along with the average June--November sea surface temperature (SST) off Sitka, Alaska [@Quinn_Deriso_1999].
+Returns are already matched to the brood year (returns two years later), and SST is matched to the year the juveniles are at sea, so all variables in a row refer to the same cohort.
+We compute the productivity index $\log(R/S)$, the log of returns per spawner, which is the response variable in the Ricker stock-recruitment model.
+(If `FSAdata` is not installed, the code in this section is not run.)
+
+```{r}
+data(PSalmonAK, package = "FSAdata")
+salmon <- PSalmonAK |>
+    filter(!is.na(escapement), !is.na(return), !is.na(SST)) |>
+    mutate(logRS = log(return / escapement))
+range(salmon$year)
+nrow(salmon)
+```
+
+Detect rare years in productivity and in SST.
+With only `r if (has_fsadata) nrow(salmon) else 30` years of data, we increase the number of trees for more stable isolation forest scores.
+
+```{r}
+set.seed(2024)
+rare_rs <- rare_residuals(data.frame(time = salmon$year, value = salmon$logRS),
+                          iforest_args = list(ntrees = 500))
+rare_sst <- rare_residuals(data.frame(time = salmon$year, value = salmon$SST),
+                           iforest_args = list(ntrees = 500))
+```
+
+Figure \@ref(fig:raresalmon) shows the two series with the years flagged by the isolation forest.
+
+```{r}
+#| label: raresalmon
+#| fig-cap: "Pink salmon productivity (log returns per spawner) and sea surface temperature off Sitka, Alaska, by brood year. Points mark rare years identified with isolation forest."
+
+plot_rare <- function(res, ylab) {
+    ggplot(res$data, aes(x = time, y = value)) +
+        geom_line(color = "gray50") +
+        geom_point(data = subset(res$data, is_anomaly_iforest),
+                   color = "red", size = 2) +
+        labs(x = "Brood year", y = ylab)
+}
+plot_rare(rare_rs, "log(R/S)") +
+    plot_rare(rare_sst, "SST (°C)") +
+    plot_layout(ncol = 1, axes = "collect")
+```
+
+The flagged years and the direction of each anomaly:
+
+```{r}
+rare_years <- data.frame(
+    year = salmon$year,
+    logRS_rare = rare_rs$data$is_anomaly_iforest,
+    logRS_sign = sign(rare_rs$data$residual),
+    SST_rare = rare_sst$data$is_anomaly_iforest,
+    SST_sign = sign(rare_sst$data$residual)
+)
+rare_years |>
+    filter(logRS_rare | SST_rare)
+```
+
+Do rare productivity years coincide with rare SST years?
+The MCC summarizes the agreement between the two binary series; with `ts = TRUE`, the p-value is based on a block bootstrap that preserves short-term autocorrelation.
+
+```{r}
+mcc_salmon <- mcc(rare_rs$data$is_anomaly_iforest,
+                  rare_sst$data$is_anomaly_iforest,
+                  positive_class = "TRUE",
+                  ts = TRUE, l = 3)
+mcc_salmon$confusion_matrix
+mcc_salmon$mcc
+mcc_salmon$mcc_bootstrap_pv
+```
+
+In this run, two of the three rare productivity years (1980 and 1984) were also rare SST years, with matching signs: a warm year with unusually high productivity and a cool year with unusually low productivity.
+However, with 30 years and only a handful of rare years in each series, the confusion matrix has very small cell counts and the test has little power; a single matching year changes the MCC substantially, and the bootstrap p-value does not provide strong evidence of association.
+(For the same reason, `chisq.test()` warns that its approximation may be incorrect, which is why the bootstrap p-value is preferred.)
+Such results are best treated as exploratory and checked against longer records or other stocks.
+The relationship between SST and productivity across the whole distribution, not only in rare years, is examined with quantile regression in `vignette("qr-interpretation", package = "rarefun")`.
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(eval = TRUE)
+```
+
+
+## Anomaly detection in seasonal time series
+
+For seasonal time series, we use the built-in `Annapolis` dataset, which contains daily maximum air temperature (`tmax`) and precipitation (`pcp`) from Daymet for Annapolis, Maryland, from 1980 to 2024.
+Daymet uses 365-day years (31 December is dropped in leap years), which makes a daily `ts` object with `frequency = 365` exact.
+Air temperature is a common proxy for shallow-water temperature in Chesapeake Bay, where temperature extremes affect fish habitat and survival.
+
+```{r}
+data(Annapolis)
+head(Annapolis)
+summary(Annapolis)
+```
+
+Visualize the temperature time series (Figure \@ref(fig:annapolistmax)).
+
+```{r}
+#| label: annapolistmax
+#| fig-cap: "Daily maximum temperature in Annapolis, Maryland (1980-2024)."
+
+ggplot(Annapolis, aes(x = date, y = tmax)) +
+    geom_line(color = "gray50", linewidth = 0.3) +
+    labs(x = "Date", y = "Maximum temperature (°C)")
+```
+
+
+### Residual-based anomalies
+
+We detect anomalies in seasonal time series by first removing the trend and seasonal components.
+The function `rare_residuals()` supports seasonal decomposition via STL (seasonal-trend decomposition using LOESS), then applies the isolation forest and/or DBSCAN to the residuals.
+
+```{r}
+# Convert to a ts object (frequency = 365 for daily Daymet data)
+tmax_ts <- ts(Annapolis$tmax, start = c(1980, 1), frequency = 365)
+
+set.seed(456)
+res_tmax <- rare_residuals(tmax_ts,
+                           seasonal = TRUE,
+                           period = frequency(tmax_ts),
+                           stl_args = list(l.window = 365 * 2 + 1),
+                           method = "iforest",
+                           iforest_args = list(ntrees = 100, threshold = 0.6))
+```
+
+Visualize the detected anomalies for the last 10 years (Figure \@ref(fig:raretmax)).
+Positive anomalies are not necessarily the highest temperatures but rather days unusually warm for their time of year (often in winter and spring), while many negative anomalies correspond to the coldest days.
+
+```{r}
+#| label: raretmax
+#| fig-cap: "Anomalies detected in daily maximum temperature using isolation forest (2015-2024)."
+
+tmax_anom <- res_tmax$data |>
+    mutate(date = Annapolis$date,
+           type = ifelse(residual > 0, "positive", "negative"))
+
+tmax_anom |>
+    filter(date >= as.Date("2015-01-01")) |>
+    ggplot(aes(x = date, y = value)) +
+    geom_line(color = "gray50", linewidth = 0.3) +
+    geom_point(data = \(d) filter(d, is_anomaly_iforest),
+               aes(color = type), size = 1.5) +
+    labs(x = "Date", y = "Temperature (°C)", color = "Anomaly type") +
+    scale_color_manual(values = c("positive" = "tomato", "negative" = "cornflowerblue"))
+```
+
+Export the anomalous days for further examination:
+
+```{r}
+anomalous_tmax <- tmax_anom |>
+    filter(is_anomaly_iforest) |>
+    select(date, value, residual, type)
+
+head(anomalous_tmax, 10)
+table(anomalous_tmax$type)
+```
+
+Visualize the trend-seasonal component and the residuals (Figure \@ref(fig:stltmax)).
+The residuals should be centered around zero and show as little pattern as possible, indicating that the STL decomposition has removed the trend and seasonal patterns.
+
+```{r}
+#| label: stltmax
+#| fig-cap: "STL decomposition components for daily maximum temperature."
+
+p1 <- ggplot(res_tmax$data, aes(x = time, y = value - residual)) +
+    geom_line(linewidth = 0.3) +
+    labs(title = "Trend + seasonal components", x = "Year", y = "Temperature (°C)")
+
+p2 <- ggplot(res_tmax$data, aes(x = time, y = residual)) +
+    geom_line(linewidth = 0.3) +
+    geom_hline(yintercept = 0, linetype = "dashed", color = "gray50") +
+    labs(title = "Residuals after STL", x = "Year", y = "Residual (°C)")
+
+p1 + p2 + plot_layout(ncol = 1, axes = "collect")
+```
+
+
+### Seasonality shifts
+
+Beyond isolated anomalies, we can look for shifts relative to a fixed baseline climatology.
+STL adapts its trend and seasonal components over time, so its residuals describe short-term departures.
+In contrast, when `rare_residuals()` receives a `Date` time index and `seasonal = TRUE`, it also fits a fixed Fourier seasonal cycle within a reference `climatology_period` and returns the deviations from it as `residual_fourier`.
+Here we use the 1981--2010 period as the baseline.
+
+```{r}
+tmax_df <- data.frame(time = Annapolis$date, value = Annapolis$tmax)
+set.seed(456)
+res_clim <- rare_residuals(tmax_df,
+                           seasonal = TRUE,
+                           period = 365,
+                           climatology_period = c("1981-01-01", "2010-12-31"),
+                           method = "iforest",
+                           iforest_args = list(ntrees = 100, threshold = 0.6))
+res_clim$params$climatology_period
+```
+
+Averaging `residual_fourier` by year and season shows how temperatures in each season depart from the 1981--2010 baseline (Figure \@ref(fig:seasonalshift)).
+
+```{r}
+#| label: seasonalshift
+#| fig-cap: "Seasonal mean deviations of daily maximum temperature from the 1981-2010 Fourier climatology in Annapolis, MD."
+
+seasonal_anom <- res_clim$data |>
+    mutate(month = as.integer(format(time, "%m")),
+           year = as.integer(format(time, "%Y")),
+           # Assign December to the following year's winter
+           year = ifelse(month == 12, year + 1, year),
+           season = case_when(
+               month %in% c(12, 1, 2) ~ "Winter",
+               month %in% c(3, 4, 5) ~ "Spring",
+               month %in% c(6, 7, 8) ~ "Summer",
+               month %in% c(9, 10, 11) ~ "Fall"
+           ),
+           season = factor(season, levels = c("Winter", "Spring", "Summer", "Fall"))) |>
+    filter(year >= 1981, year <= 2024) |>
+    group_by(year, season) |>
+    summarize(mean_anomaly = mean(residual_fourier, na.rm = TRUE),
+              .groups = "drop")
+
+ggplot(seasonal_anom, aes(x = year, y = mean_anomaly)) +
+    geom_hline(yintercept = 0, linetype = "dashed", color = "gray50") +
+    geom_line() +
+    geom_point(size = 1) +
+    facet_wrap(~season, ncol = 2) +
+    labs(x = "Year", y = "Deviation from 1981-2010 climatology (°C)")
+```
+
+The same seasonal summaries can be used as annual binary indicators (for example, years with an unusually warm spring) and compared with rare biological events using `mcc()`, as in the salmon example above.
+
+
+### Heatwaves and cold spells
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(eval = has_heatwaver)
+```
+
+The `rare_heatwaves()` function provides a wrapper around the package `heatwaveR` to detect discrete, prolonged high- or low-temperature events following @Hobday_etal_2016.
+Although the definition was developed for marine heatwaves, the same approach applies to detecting prolonged negative temperature events (cold spells) and can be applied to entirely different daily temperature series (e.g., detect droughts or wet seasons based on time series of precipitation).
+
+Detect heatwaves in the Annapolis temperature data, using the 1991--2020 climatology, a 90th percentile threshold, and a minimum duration of 5 days:
+
+```{r}
+hw <- rare_heatwaves(Annapolis,
+                     date_col = "date",
+                     value_col = "tmax",
+                     climatology_period = c("1991-01-01", "2020-12-30"),
+                     pctile = 90,
+                     min_duration = 5)
+nrow(hw$events)
+```
+
+Examine the detected heatwaves:
+
+```{r}
+hw$events |>
+    select(event_no, date_start, date_end, duration,
+           intensity_max, intensity_cumulative) |>
+    tail(10)
+```
+
+Visualize the temperature time series with the 90th percentile threshold and detected heatwaves (Figure \@ref(fig:heatwaves)).
+
+```{r}
+#| label: heatwaves
+#| fig-cap: "Detected heatwaves in Annapolis, MD (last 3 years shown). Black line: daily tmax; blue line: climatology; green dashed line: 90th percentile threshold; red filled areas: heatwaves. Note the heatwaveR syntax for filled polygons."
+
+hw$data |>
+    filter(date >= as.Date("2022-01-01")) |>
+    ggplot(aes(x = date, y = tmax)) +
+    heatwaveR::geom_flame(aes(y2 = thresh), n = 5, fill = "salmon") +
+    geom_line(aes(y = seas), color = "blue", linewidth = 0.5) +
+    geom_line(aes(y = thresh), color = "darkgreen", linewidth = 0.5, linetype = "dashed") +
+    geom_line(color = "black", linewidth = 0.3) +
+    labs(x = "Date", y = "Temperature (°C)")
+```
+
+Detect cold spells by setting `cold_spells = TRUE`:
+
+```{r}
+cs <- rare_heatwaves(Annapolis,
+                     date_col = "date",
+                     value_col = "tmax",
+                     climatology_period = c("1991-01-01", "2020-12-30"),
+                     pctile = 10,
+                     min_duration = 5,
+                     cold_spells = TRUE)
+nrow(cs$events)
+
+cs$events |>
+    select(event_no, date_start, date_end, duration,
+           intensity_max, intensity_cumulative) |>
+    tail(10)
+```
+
+```{r}
+#| label: coldspells
+#| fig-cap: "Detected cold spells in Annapolis, MD (last 3 years shown). Black line: daily tmax; blue line: climatology; green dashed line: 10th percentile threshold; blue filled areas: cold spells. Note the default ggplot2 syntax for filled polygons."
+
+cs_recent <- cs$data |>
+    filter(date >= as.Date("2022-01-01"))
+
+ggplot(cs_recent, aes(x = date, y = tmax)) +
+    geom_line(aes(y = seas), color = "blue", linewidth = 0.5) +
+    geom_line(aes(y = thresh), color = "darkgreen", linewidth = 0.5, linetype = "dashed") +
+    geom_line(color = "black", linewidth = 0.3) +
+    geom_ribbon(data = filter(cs_recent, event),
+                aes(x = date, ymin = tmax, ymax = thresh),
+                fill = "cornflowerblue", color = NA) +
+    labs(x = "Date", y = "Temperature (°C)")
+```
+
+Annual counts of heatwave days can be compared with annual biological indices, and years with heatwaves can be treated as rare-event indicators in `mcc()`.
+Figure \@ref(fig:annualhw) shows the number of heatwave days in each year, where years with no heatwave days have a count of zero.
+
+```{r}
+annual_hw <- hw$data |>
+    mutate(year = as.integer(format(date, "%Y"))) |>
+    group_by(year) |>
+    summarize(heatwave_days = sum(event, na.rm = TRUE), .groups = "drop")
+tail(annual_hw, 10)
+```
+
+```{r}
+#| label: annualhw
+#| fig-cap: "Number of heatwave days per year in Annapolis, MD (1980-2024)."
+
+ggplot(annual_hw, aes(x = year, y = heatwave_days)) +
+    geom_col(fill = "salmon") +
+    labs(x = "Year", y = "Heatwave days")
+```
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(eval = TRUE)
+```
+
+
+## Supporting functions
+
+### Isolation forest
+
+The isolation forest algorithm can be applied separately using the `rare_iforest()` function.
+For example, apply it to the `BJsales` time series detrended by taking consecutive differences:
+
+```{r}
+x <- as.matrix(diff(BJsales), ncol = 1)
+res_diffsales <- rare_iforest(x, ntrees = 100)
+```
+
+Count the detected anomalies (`TRUE`) at the default threshold of 0.5 and report their times:
+
+```{r}
+table(res_diffsales$is_anomaly)
+time(diff(BJsales))[res_diffsales$is_anomaly]
+```
+
+The algorithm also works with **multivariate data.**
+For example, apply it to the differenced `BJsales` and `BJsales.lead` time series:
+
+```{r}
+x <- cbind(diff(BJsales), diff(BJsales.lead))
+res_diffsales2 <- rare_iforest(x, ntrees = 100)
+table(res_diffsales2$is_anomaly)
+```
+
+See the help page `?rare_iforest` for other examples.
+
+
+### DBSCAN clustering
+
+The DBSCAN clustering algorithm is adapted to label the noise cluster (observations not belonging to any cluster) as anomalies.
+It can be applied separately using the function `rare_dbscan()`, similarly to the isolation forest example above:
+
+```{r}
+x <- as.matrix(diff(BJsales), ncol = 1)
+res_diffsales <- rare_dbscan(x)
+table(res_diffsales$is_anomaly)
+time(diff(BJsales))[res_diffsales$is_anomaly]
+```
+
+For **multivariate data**, each variable is re-scaled automatically with the default setting `scale = TRUE`:
+
+```{r}
+x <- cbind(diff(BJsales), diff(BJsales.lead))
+res_diffsales2 <- rare_dbscan(x)
+table(res_diffsales2$is_anomaly)
+```
+
+Here, the automatically selected neighborhood radius `eps` is too small for the bivariate data, so most points are labeled as noise (anomalies).
+In such cases, set `eps` and `minPts` manually (see `?rare_dbscan`) and inspect the clusters.
+The DBSCAN output includes the assigned clusters (Figure \@ref(fig:dbscan)).
+
+```{r}
+#| label: dbscan
+#| fig-cap: "DBSCAN clustering results for differenced BJsales and BJsales.lead."
+
+x |>
+    as.data.frame() |>
+    mutate(cluster = as.factor(res_diffsales2$cluster)) |>
+    ggplot(aes(x = `diff(BJsales)`, y = `diff(BJsales.lead)`, color = cluster)) +
+    geom_point(size = 2) +
+    labs(color = "Cluster")
+```
+
+The `eps` parameter of DBSCAN is selected with the Kneedle algorithm [@Satopaa_etal_2011], implemented in `kneedle()`; see `vignette("getting-started", package = "rarefun")` and `?rare_dbscan` for details.
+
+
+## Best practices
+
+1. **Data processing**: check for missing values and consider transformations (for example, log of abundance) before applying anomaly detection.
+2. **Parameter tuning**: results depend on the smoothing span, `threshold`, `minPts`, and `ntrees`. Use sensitivity analyses and domain knowledge to choose them.
+3. **Validation**: validate detected anomalies with domain expertise or additional data.
+4. **Multiple methods**: compare the isolation forest and DBSCAN results; events flagged by both are more robust.
+5. **Short series**: with few rare events, MCC estimates and their p-values are unstable; report the confusion matrix along with the MCC.
+
+
+## References

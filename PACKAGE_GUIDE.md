@@ -17,7 +17,12 @@ The rarefun package has been set up with the following structure:
 ### Documentation
 - **man/**: Documentation files (will be auto-generated)
 - **vignettes/**: Package vignettes, including:
-  - `getting-started.Rmd`: Introduction vignette
+  - `getting-started.Rmd`: Short overview and utilities (kneedle, spatial point matching)
+  - `rare-events.Rmd`: Rare events identification, visualization, and testing
+  - `qr-interpretation.Rmd`: Partial dependence for quantile regression and quantile random forests
+  - `qr-goodness-of-fit.Rmd`: pinball_loss(), gof_qr(), and permutation_test_qr()
+  - `references.bib`: Shared bibliography for the vignettes
+  - Fisheries examples use the `FSAdata` package (in Suggests); chunks are skipped if it is missing.
 
 ### References and citations
 - **inst/REFERENCES.bib**: BibTeX database used by Rdpack for citations in Rd help files.

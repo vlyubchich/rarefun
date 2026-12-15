@@ -2,31 +2,53 @@
 % Please edit documentation in R/partial_qrf.R
 \name{partial_qrf}
 \alias{partial_qrf}
-\title{Partial Dependence Plot for Quantile Random Forest}
+\title{Partial Dependence for Quantile Regression and Quantile Random Forests}
 \usage{
 partial_qrf(object, pred.var, Q = c(0.05, 0.5, 0.95), ...)
 }
 \arguments{
-\item{object}{a \code{\link[ranger]{ranger}} quantile random forest object.}
+\item{object}{a fitted model: either a \code{\link[ranger]{ranger}} quantile
+random forest (class \code{"ranger"}, fitted with \code{quantreg = TRUE}) or a
+quantile regression from \code{\link[quantreg]{rq}} (class \code{"rq"} for a
+single \code{tau} or \code{"rqs"} for several).}
 
 \item{pred.var}{character string giving the names of the predictor variables of
 interest (see \code{\link[pdp]{partial}}).}
 
-\item{Q}{a numeric vector of probabilities for which the plot is desired
-(default: \code{c(0.05, 0.5, 0.95))}. Values should be between 0 and 1.}
+\item{Q}{a numeric vector of probabilities for which the partial dependence is
+desired (default: \code{c(0.05, 0.5, 0.95)}). Values should be between 0 and 1.
+For \code{ranger} models, any probabilities can be requested. For \code{rq}
+models, the probabilities must be among those used to fit the model
+(\code{object$tau}); if \code{Q} is not specified, all fitted \code{tau}
+are used.}
 
-\item{...}{other arguments passed to \code{\link[pdp]{partial}}.}
+\item{...}{other arguments passed to \code{\link[pdp]{partial}}, such as
+\code{train} (the training data, recommended when the data used for
+fitting are not available in the environment where the model was fitted)
+or \code{grid.resolution}.}
 }
 \value{
 A \code{data.frame} with the following columns:
 the predictor variables supplied in \code{pred.var},
-response variable (the name is extracted from the \code{ranger} function call),
-and, if \code{length(Q) > 1}, one more column named \code{"Quantile"}
-(for an appropriate order of labels in the plots, \code{Quantile} is a factor).
+response variable (the name is extracted from the model formula or call),
+and, if \code{length(Q) > 1}, one more column named \code{"Quantile"}.
+\code{Quantile} is a factor with labels such as \code{"q0_05"} and levels
+ordered by increasing probability, for an appropriate order of labels in plots.
 }
 \description{
-Get a data frame for partial dependence plots from a quantile random forest.
+Get a data frame for partial dependence plots from a quantile random forest
+fitted with \code{\link[ranger]{ranger}} (\code{quantreg = TRUE}) or from a
+linear quantile regression fitted with \code{\link[quantreg]{rq}}.
 The plots can be obtained using plotting functions from other packages.
+}
+\details{
+Partial dependence \insertCite{Friedman_2001}{rarefun} shows the
+average predicted quantile as a function of the selected predictor(s), with
+the remaining predictors held at their observed values. For a linear
+quantile regression without interactions or nonlinear terms, the partial
+dependence is a straight line with slope equal to the estimated coefficient;
+the comparison is most informative for models with splines or interactions,
+and for quantile random forests \insertCite{Meinshausen_2006}{rarefun}.
 }
 \examples{
 \donttest{
@@ -42,53 +64,39 @@ if (requireNamespace("ranger", quietly = TRUE) &&
       ggplot(aes(Agriculture, Examination)) +
           geom_line()
 
-  # 2) a plot for several quantiles, with color scale
-  if (requireNamespace("viridis", quietly = TRUE)) {
-    library(viridis)
-    partial_qrf(qrf, pred.var = "Agriculture") |>
-       ggplot(aes(Agriculture, Examination, group = Quantile, color = Quantile)) +
-           geom_line() +
-           scale_color_viridis(discrete = TRUE) +
-           theme_minimal()
-  }
+  # 2) a plot for several quantiles
+  partial_qrf(qrf, pred.var = "Agriculture") |>
+     ggplot(aes(Agriculture, Examination, color = Quantile)) +
+         geom_line()
 
   # 3) a plot for one quantile for 2 predictors (use small grid.resolution to save time)
   df <- partial_qrf(qrf, pred.var = c("Agriculture", "Catholic"), Q = 0.5,
       grid.resolution = 5)
-  if (requireNamespace("viridis", quietly = TRUE)) {
-    ggplot(df, aes(Agriculture, Catholic)) +
-        geom_tile(aes(fill = Examination)) +
-        scale_fill_viridis() +
-        theme_minimal() +
-        labs(fill = "Median\nexamination")
-  }
+  ggplot(df, aes(Agriculture, Catholic)) +
+      geom_tile(aes(fill = Examination)) +
+      labs(fill = "Median\nexamination")
+}
 
-  # 4) a plot for each predictor
-  varnames <- qrf$forest$independent.variable.names
-  qs <- c(0.05, 0.5, 0.95)
-  ddf <- lapply(varnames, function(vn) partial_qrf(qrf, pred.var = vn, Q = qs))
-  if (requireNamespace("viridis", quietly = TRUE) &&
-      requireNamespace("patchwork", quietly = TRUE)) {
-    library(viridis)
-    library(patchwork)
-    yrange <- range(sapply(ddf, function(x) range(x[, 2])))
-    plist <- lapply(seq_along(varnames), function(vi) {
-        ggplot(ddf[[vi]], aes(x = .data[[varnames[vi]]], y = Examination,
-            group = Quantile, color = Quantile)) +
-            geom_line() +
-            scale_color_viridis(discrete = TRUE) +
-            theme_minimal() +
-            ylim(yrange[1], yrange[2]) +
-            theme(axis.title.y = element_blank())
-    })
-    wrap_plots(plist) + plot_layout(guides = "collect")
-  }
+if (requireNamespace("quantreg", quietly = TRUE) &&
+    requireNamespace("ggplot2", quietly = TRUE)) {
+  library(ggplot2)
+
+  # 4) linear quantile regression with a spline term
+  qrm <- quantreg::rq(Examination ~ splines::bs(Agriculture, df = 3) + Catholic,
+                      data = swiss, tau = c(0.1, 0.5, 0.9))
+  partial_qrf(qrm, pred.var = "Agriculture", train = swiss) |>
+      ggplot(aes(Agriculture, Examination, color = Quantile)) +
+          geom_line()
 }
 }
 
+}
+\references{
+\insertAllCited{}
 }
 \seealso{
-\code{\link[pdp]{partial}}, \code{\link[ranger]{ranger}}
+\code{\link[pdp]{partial}}, \code{\link[ranger]{ranger}},
+  \code{\link[quantreg]{rq}}, \code{\link{gof_qr}}
 }
 \keyword{forest}
 \keyword{partial}

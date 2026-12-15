@@ -26,6 +26,7 @@ importFrom(isotree,
 importFrom(pdp,partial)
 importFrom(stats,
   chisq.test,
+  formula,
   lm,
   loess,
   na.pass,

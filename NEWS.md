@@ -16,3 +16,11 @@
 
 * Added `pinball_loss()` as the shared quantile-loss calculation used by `gof_qr()`.
 * Added `permutation_test_qr()` for permutation-based inference on `R1` and pinball loss.
+* `partial_qrf()` now also accepts linear quantile regressions from `quantreg::rq()`
+  (classes `rq` and `rqs`), and the `Quantile` column is now a factor ordered by
+  probability, as documented.
+* Reorganized the vignettes: a short "Getting started" overview and three topic
+  vignettes ("Rare events: identification, visualization, and testing",
+  "Interpreting quantile regression models with partial dependence", and
+  "Goodness of fit for quantile regression") with fisheries examples from `FSAdata`.
+  Vignettes are now built with the package.
