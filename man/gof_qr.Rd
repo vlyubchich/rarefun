@@ -4,7 +4,7 @@
 \alias{gof_qr}
 \title{Goodness-of-fit Measures for Quantile Regression}
 \usage{
-gof_qr(obs, pred, quantiles = NULL)
+gof_qr(obs, pred, tau = NULL)
 }
 \arguments{
 \item{obs}{A numeric vector or a column matrix of observed values.}
@@ -12,11 +12,12 @@ gof_qr(obs, pred, quantiles = NULL)
 \item{pred}{A numeric vector or a matrix of predicted quantiles. Columns
 represent different quantiles.}
 
-\item{quantiles}{Numeric vector, the quantiles for which the predictions were made
-(default: NULL). If \code{pred} is a vector, \code{length(quantiles)} must be 1;
-if \code{pred} is a matrix, \code{length(quantiles)} must be \code{ncol(pred)}.
-If NULL, the quantiles are guessed from \code{colnames(pred)} assuming \code{pred}
-are predictions from \code{\link[ranger]{ranger}} or \code{\link[quantreg]{rq}}.}
+\item{tau}{Numeric vector of quantile probabilities strictly between 0 and 1
+for which the predictions were made (default: NULL). If \code{pred} is a
+vector, \code{length(tau)} must be 1; if \code{pred} is a matrix,
+\code{length(tau)} must be \code{ncol(pred)}. If NULL, the probabilities
+are guessed from \code{colnames(pred)} assuming \code{pred} are predictions
+from \code{\link[ranger]{ranger}} or \code{\link[quantreg]{rq}}.}
 }
 \value{
 A matrix with rows for \code{R1} and \code{ATWE}, with one column per
@@ -49,14 +50,14 @@ target quantile \eqn{v}.
 # Select 30\% of data for testing
 n <- nrow(swiss)
 testindex <- sample(1:n, 0.3 * n, replace = FALSE)
-# Desired quantiles
+# Desired quantile probabilities
 qs <- c(0.025, 0.5, 0.975)
 
 # Example 1: Quantile random forest
 # Fit a model on the training set
 qrf <- ranger::ranger(Examination ~ ., data = swiss[-testindex, ], quantreg = TRUE)
 # Predict on the testing set
-pred_qrf <- predict(qrf, swiss[testindex,], type = "quantiles", quantiles = qs)$predictions
+pred_qrf <- predict(qrf, swiss[testindex, ], type = "quantiles", quantiles = qs)$predictions
 # Get goodness-of-fit summary on the testing set
 gof_qr(swiss[testindex, "Examination"], pred_qrf)
 
@@ -68,13 +69,15 @@ pred_qrm <- predict(qrm, newdata = swiss[testindex, ])
 # Get goodness-of-fit summary on the testing set
 gof_qr(swiss[testindex, "Examination"], pred_qrm)
 }
-
 }
 \references{
 \insertAllCited{}
 }
 \seealso{
-\code{\link{partial_qrf}} for partial dependence with quantile random forests.
+\code{\link{partial_qrf}} for partial dependence with quantile random forests,
+  \code{\link{pinball_loss}} for the loss function used by \code{ATWE}, and
+  \code{\link{permutation_test_qr}} for permutation tests of the goodness-of-fit measures
+  in quantile regression.
 }
 \keyword{goodness-of-fit}
 \keyword{quantile}
