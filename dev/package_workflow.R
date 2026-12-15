@@ -8,7 +8,7 @@ devtools::load_all()
 devtools::test()
 
 # Build the package tarball for CRAN submission
-devtools::build(vignettes = FALSE)
+devtools::build(vignettes = TRUE)
 
 # Add a GitHub Actions workflow for checking the package
 usethis::use_github_action("check-standard")

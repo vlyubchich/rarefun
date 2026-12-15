@@ -45,12 +45,13 @@ Options are "fixed" (moving block bootstrap) or "geom" (stationary bootstrap), s
 \item{...}{Additional arguments passed to \code{boot::tsboot} when \code{ts} is TRUE.}
 }
 \value{
-A list containing:
+An object of class \code{"rarefun_mcc"}: a list containing
   \itemize{
   \item \code{confusion_matrix}: The 2x2 confusion matrix.
   \item \code{mcc}: The Matthews Correlation Coefficient (-1 to +1).
   \item \code{chi_square_test}: The output of \code{chisq.test()}. \code{$p.value} is the parametric p-value.
-  \item \code{mcc_bootstrap_pv}: The p-value from the bootstrap permutation test.
+  \item \code{mcc_bootstrap_pv}: The two-sided bootstrap p-value for the null hypothesis MCC = 0
+    (see Details).
   \item \code{mcc_bootstrap_ci}: The bootstrap confidence interval for the MCC.
   \item \code{mcc_bootstrap_reps}: The number of bootstrap replicates used.
   \item \code{positive_class}: The positive class label used.
@@ -93,21 +94,27 @@ The bootstrap p-value is more reliable for time series data.
 The **bootstrap test** is more computationally intensive but does not assume
 independence and is more robust, especially for small sample sizes or when the
 data may be autocorrelated.
-The bootstrap p-value is calculated as the proportion of bootstrap MCC values
-that are as extreme or more extreme than the observed MCC, using a two-tailed
-test.
-Confidence intervals for the MCC are also provided based on the bootstrap distribution.
-The function uses the \code{boot} package for bootstrapping.
+The bootstrap resamples the observed pairs \eqn{(x_i, y_i)} (in blocks if
+\code{ts = TRUE}), so the bootstrap distribution approximates the sampling
+distribution of the MCC. Percentile confidence intervals are taken from this
+distribution, and the two-sided p-value for the null hypothesis MCC = 0 is
+obtained by inverting the percentile intervals: it is the smallest
+\eqn{\alpha} (on a grid with step \code{1 / bootstrap_reps}) for which the
+\eqn{1 - \alpha} interval excludes zero, following the approach of the
+\code{boot.pval} package (Thulin). The smallest attainable p-value is
+therefore \code{1 / bootstrap_reps}.
+The function uses the \code{boot} package for the time series bootstrap.
+
+Printing the result shows a compact summary; the list elements can be
+accessed as usual (e.g., \code{res$mcc}).
 }
 \examples{
 # Example 1: A clear, significant correlation
 x_vals <- rep(c(1, 0, 0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1), 3)
 y_vals <- rep(c(1, 0, 0, 0, 1, 1, 1, 1, 0, 1, 1, 1, 0, 0), 3)
 mcc_results <- mcc(x_vals, y_vals, positive_class = 1)
-print(mcc_results$confusion_matrix)
-print(paste("MCC:", round(mcc_results$mcc, 3)))
-print(paste("Chi-Square p-value:", round(mcc_results$chi_square_test$p.value, 4)))
-print(paste("Bootstrap p-value:", round(mcc_results$mcc_bootstrap_pv, 4)))
+mcc_results
+mcc_results$mcc
 
 # Example 2: No significant correlation
 x_rand <- rep(c(1, 0, 1, 0, 1, 0, 1, 0, 1, 0), 3)
@@ -132,9 +139,10 @@ for (i in 2:n) {
 }
 
 # Check autocorrelation at lag 1
-mcc(ts_x, dplyr::lag(ts_x), ts = TRUE, l = 7)$mcc
+lag1 <- function(v) c(NA, v[-length(v)])
+mcc(ts_x[-1], lag1(ts_x)[-1], positive_class = 1, ts = TRUE, l = 7)$mcc
 acf(ts_x, main = "ACF of X Time Series, treated as numeric")
-mcc(ts_y, dplyr::lag(ts_y), ts = TRUE, l = 7)$mcc
+mcc(ts_y[-1], lag1(ts_y)[-1], positive_class = 1, ts = TRUE, l = 7)$mcc
 acf(ts_y, main = "ACF of Y Time Series")
 
 # Visualize the time series
@@ -142,17 +150,16 @@ plot.ts(cbind(ts_x, ts_y),
        main = "Time Series of X and Y", xlab = "Time")
 
 # Calculate MCC treating data as time series
-mcc_ts <- mcc(ts_x,
-              ts_y,
-              positive_class = 1,
-              ts = TRUE, l = 7, bootstrap_reps = 999)
-print(paste("MCC:", round(mcc_ts$mcc, 3)))
-print(paste("Chi-Square p-value:", round(mcc_ts$chi_square_test$p.value, 4)))
-print(paste("Bootstrap p-value:", round(mcc_ts$mcc_bootstrap_pv, 4)))
-print(paste("Bootstrap CI:",
-   paste(round(mcc_ts$mcc_bootstrap_ci, 3), collapse = " to ")))
+mcc(ts_x,
+    ts_y,
+    positive_class = 1,
+    ts = TRUE, l = 7, bootstrap_reps = 999)
 
 }
 \seealso{
 \code{\link[stats]{chisq.test}}, \code{\link[boot]{tsboot}}
+
+Other rare event association:
+\code{\link[=print.rarefun_mcc]{print.rarefun_mcc()}}
 }
+\concept{rare event association}

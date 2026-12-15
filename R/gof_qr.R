@@ -13,9 +13,11 @@
 }
 
 # Calculate the mean check loss for a baseline model that predicts the observed quantile
-# (denominator for R1 in Eq. 10 of Haupt et al. 2011)
+# (denominator for R1 in Eq. 10 of Haupt et al. 2011). The type 1 sample quantile
+# (inverse of the empirical distribution function) minimizes the check loss among
+# constant predictions, so the baseline is the best constant model.
 .baseline_pinball_loss <- function(obs, tau) {
-    q_obs <- stats::quantile(obs, probs = tau, names = FALSE)
+    q_obs <- stats::quantile(obs, probs = tau, names = FALSE, type = 1)
     pred0 <- matrix(
         q_obs,
         nrow = length(obs),
@@ -43,12 +45,17 @@
 #' \eqn{p_v(u) = (v - I_{u<0})u}, where \eqn{I} is an indicator function with
 #' outputs \eqn{\{0,1\}}; and let \eqn{y_i} be the observed values,
 #' \eqn{\hat{y}_i(v)} fitted values for the sample of size \eqn{n} (\eqn{i = 1,\dots,n}),
-#' and \eqn{y_v} be the observed \eqn{v}-quantile. Then, \eqn{R^1}--an analogue of
+#' and \eqn{y_v} be the observed \eqn{v}-quantile (the type 1 sample quantile, see
+#' \code{\link[stats]{quantile}}, which minimizes \eqn{\sum_i p_v(y_i - c)} over constants
+#' \eqn{c}). Then, \eqn{R^1}--an analogue of
 #' \eqn{R^2}--is defined as
 #' \deqn{R^1(v) = 1 - \frac{\sum_{i=1}^n p_v(y_i - \hat{y}_i(v))}{\sum_{i=1}^n p_v(y_i - y_v)},}{R^1(v) = 1 - sum(p_v(y_i - y_hat_i(v))) / sum(p_v(y_i - y_v)),}
 #' and average \eqn{v}-weighted absolute error (ATWE) is
 #' \deqn{ATWE(v) = n^{-1}\sum_{i=1}^n p_v(y_i - \hat{y}_i(v)).}{ATWE(v) = mean(p_v(y_i - y_hat_i(v))).}
 #' Higher \eqn{R^1} and lower ATWE are preferred.
+#' ATWE is the mean pinball (check) loss, the same quantity returned by
+#' \code{\link{pinball_loss}} and reported as \code{pinball_loss} by
+#' \code{\link{permutation_test_qr}}.
 #'
 #' @param obs A numeric vector or a column matrix of observed values.
 #' @param pred A numeric vector or a matrix of predicted quantiles. Columns
@@ -71,6 +78,13 @@
 #' \eqn{p_v(u)} which asymmetrically penalizes over- and under-prediction based on the
 #' target quantile \eqn{v}.
 #'
+#' Because the baseline is the best constant prediction for the evaluated data,
+#' in-sample \eqn{R^1} is non-negative for models fitted by minimizing the check
+#' loss with an intercept (such as \code{\link[quantreg]{rq}});
+#' out of sample (e.g., on a test set), \eqn{R^1} can be negative when the model
+#' predicts worse than the test-set quantile.
+#'
+#' @family quantile regression
 #' @seealso \code{\link{partial_qrf}} for partial dependence with quantile random forests,
 #'   \code{\link{pinball_loss}} for the loss function used by \code{ATWE}, and
 #'   \code{\link{permutation_test_qr}} for permutation tests of the goodness-of-fit measures
@@ -85,6 +99,8 @@
 #'
 #' @examples
 #' \donttest{
+#' if (requireNamespace("ranger", quietly = TRUE) &&
+#'     requireNamespace("quantreg", quietly = TRUE)) {
 #' # Example: Quantile regression goodness-of-fit on swiss data
 #' # Select 30% of data for testing
 #' n <- nrow(swiss)
@@ -107,6 +123,7 @@
 #' pred_qrm <- predict(qrm, newdata = swiss[testindex, ])
 #' # Get goodness-of-fit summary on the testing set
 #' gof_qr(swiss[testindex, "Examination"], pred_qrm)
+#' }
 #' }
 gof_qr <- function(obs, pred, tau = NULL) {
     if (is.matrix(obs)) {
@@ -148,12 +165,10 @@ gof_qr <- function(obs, pred, tau = NULL) {
     if (!is.numeric(tau) || length(tau) != ncol(pred)) {
         stop("Number of columns in 'pred' must match length(tau). Try setting 'tau = NULL'.")
     }
-    if (any(!is.finite(tau)) || any(tau <= 0 | tau >= 1)) {
-        stop("'tau' must contain finite values strictly between 0 and 1.")
-    }
+    .check_tau(tau)
 
     # R1 (Eq. 10) and ATWE (Eq. 11) in Haupt et al. (2011)
     out <- .gof_qr_core(obs, pred, tau)
-    colnames(out) <- paste0("quantile= ", tau)
+    colnames(out) <- .quantile_names(tau)
     return(out)
 }

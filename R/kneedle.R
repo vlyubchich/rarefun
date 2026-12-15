@@ -11,6 +11,7 @@
 #' The code is adapted from \url{https://github.com/etam4260/kneedle/blob/main/R/kneedle.R}
 #' (copyright 2022 kneedle authors), licensed under the MIT license.
 #'
+#' @family anomaly detection
 #' @param x A numeric vector of x coordinates, strictly increasing or decreasing.
 #' @param y A numeric vector of y coordinates, same length as \code{x}.
 #' @param decreasing Logical, indicating if the curve is decreasing (TRUE) or
@@ -22,8 +23,9 @@
 #' @param sensitivity Numeric, sensitivity for detecting the knee point. Higher
 #'   values make the algorithm more selective, requiring a stronger peak to identify
 #'   the knee (default: 1).
-#' @return A numeric vector of length 2 containing the x and y coordinates of the
-#'   detected knee point. If no knee is found, returns \code{c(NA, NA)}. This can occur
+#' @return A named numeric vector of length 2 (\code{x} and \code{y}) containing the
+#'   coordinates of the detected knee point. If no knee is found, returns
+#'   \code{c(x = NA, y = NA)}. This can occur
 #'   when the curve is too smooth or lacks a clear inflection point.
 #' @details
 #' The Kneedle algorithm detects the knee point by normalizing the input data to
@@ -62,12 +64,11 @@ kneedle <- function(x, y, decreasing = NULL, concave = NULL, sensitivity = 1) {
     if (any(!is.finite(x) | !is.finite(y))) {
         stop("`x` and `y` must not contain NA, NaN, or Inf values.")
     }
-    if (!is.numeric(sensitivity) || sensitivity <= 0) {
+    if (!is.numeric(sensitivity) || length(sensitivity) != 1L ||
+        !is.finite(sensitivity) || sensitivity <= 0) {
         stop("`sensitivity` must be a positive numeric value.")
     }
-    if (!requireNamespace("quantmod", quietly = TRUE)) {
-        stop("Package 'quantmod' is required. Please install it using install.packages('quantmod').")
-    }
+    no_knee <- c(x = NA_real_, y = NA_real_)
 
     # Combine and sort data by x
     data <- matrix(c(x, y), ncol = 2)
@@ -95,7 +96,7 @@ kneedle <- function(x, y, decreasing = NULL, concave = NULL, sensitivity = 1) {
     min_y <- min(data[, 2])
     if (max_x == min_x || max_y == min_y) {
         warning("`x` or `y` has no variation. Returning NA for knee point.")
-        return(c(NA, NA))
+        return(no_knee)
     }
     data[, 1] <- (data[, 1] - min_x) / (max_x - min_x)
     data[, 2] <- (data[, 2] - min_y) / (max_y - min_y)
@@ -113,10 +114,10 @@ kneedle <- function(x, y, decreasing = NULL, concave = NULL, sensitivity = 1) {
     data <- cbind(data, differ)
 
     # Find peaks in the difference curve
-    peak_indices <- quantmod::findPeaks(differ) - 1
+    peak_indices <- .find_peaks(differ)
     if (length(peak_indices) == 0) {
         warning("No peaks found in difference curve. Returning NA for knee point.")
-        return(c(NA, NA))
+        return(no_knee)
     }
 
     # Compute threshold for knee detection
@@ -139,11 +140,18 @@ kneedle <- function(x, y, decreasing = NULL, concave = NULL, sensitivity = 1) {
     # Return NA if no knee is found
     if (is.null(knee)) {
         warning("No knee point identified. Returning NA.")
-        return(c(x = NA, y = NA))
+        return(no_knee)
     }
 
     # Denormalize and return knee point coordinates
     x_knee <- (max_x - min_x) * data[knee, 1] + min_x
     y_knee <- (max_y - min_y) * data[knee, 2] + min_y
     return(c(x = as.numeric(x_knee), y = as.numeric(y_knee)))
+}
+
+# Indices of strict local maxima of a numeric vector: positions where the
+# slope changes from positive to non-positive (equivalent to
+# quantmod::findPeaks(x) - 1 for numeric vectors).
+.find_peaks <- function(x) {
+    which(diff(sign(diff(x))) < 0) + 1L
 }

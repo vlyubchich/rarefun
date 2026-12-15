@@ -38,11 +38,17 @@
 #' data are not daily, aggregate or resample to daily before calling this
 #' function to ensure meaningful climatologies and durations in days.
 #'
+#' Printing the result shows a compact summary of the settings and the number,
+#' duration, and maximum intensity of events.
+#'
 #' @references
 #' \insertAllCited{}
 #'
+#' @family anomaly detection
+#'
 #' @examples
 #' \donttest{
+#' if (requireNamespace("heatwaveR", quietly = TRUE)) {
 #' # Example with Annapolis data
 #' data(Annapolis)
 #' summary(Annapolis)
@@ -70,6 +76,10 @@
 #'
 #' # Flagged days in the full series
 #' table(cs$data$event)
+#'
+#' # Compact summary
+#' cs
+#' }
 #' }
 #' @export
 rare_heatwaves <- function(data,
@@ -171,4 +181,41 @@ rare_heatwaves <- function(data,
   )
   class(res) <- c("rare_heatwaves", class(res))
   res
+}
+
+#' Print Method for Heatwave Detection Results
+#'
+#' Compact display of the output of \code{\link{rare_heatwaves}}.
+#'
+#' @param x An object of class \code{"rare_heatwaves"}.
+#' @param ... Ignored.
+#' @return \code{x}, invisibly.
+#' @family anomaly detection
+#' @export
+print.rare_heatwaves <- function(x, ...) {
+  p <- x$params
+  type <- if (isTRUE(p$cold_spells)) "Cold spells" else "Heatwaves"
+  dates <- x$data[["t"]]
+  cat("\n", type, " detected with heatwaveR (Hobday et al. 2016)\n\n", sep = "")
+  if (!is.null(dates)) {
+    cat("Data: ", format(min(dates, na.rm = TRUE)), " to ", format(max(dates, na.rm = TRUE)),
+        " (", length(dates), " days)\n", sep = "")
+  }
+  cat("Climatology period: ", paste(p$climatology_period, collapse = " to "), "\n", sep = "")
+  cat("Threshold: ", p$pctile, "th percentile; minimum duration: ", p$min_duration,
+      " days\n\n", sep = "")
+  ev <- x$events
+  n_ev <- if (is.null(ev)) 0L else nrow(ev)
+  cat("Events: ", n_ev, "\n", sep = "")
+  if (n_ev > 0L) {
+    cat("Total event days: ", sum(ev$duration), "\n", sep = "")
+    cat("Duration (days): median ", stats::median(ev$duration),
+        ", max ", max(ev$duration), "\n", sep = "")
+    imax <- ev$intensity_max
+    most <- if (isTRUE(p$cold_spells)) which.min(imax) else which.max(imax)
+    cat("Most intense event: ", format(ev$date_start[most]), " to ", format(ev$date_end[most]),
+        " (maximum intensity ", format(imax[most], digits = 3), ")\n", sep = "")
+  }
+  cat("\nUse $events for the event table and $data for the daily series.\n")
+  invisible(x)
 }

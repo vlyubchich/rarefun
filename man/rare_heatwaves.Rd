@@ -62,9 +62,13 @@ percentile-based threshold over a fixed climatology window, then
 heatwaveR::detect_event() to detect events. It assumes daily data. If your
 data are not daily, aggregate or resample to daily before calling this
 function to ensure meaningful climatologies and durations in days.
+
+Printing the result shows a compact summary of the settings and the number,
+duration, and maximum intensity of events.
 }
 \examples{
 \donttest{
+if (requireNamespace("heatwaveR", quietly = TRUE)) {
 # Example with Annapolis data
 data(Annapolis)
 summary(Annapolis)
@@ -92,8 +96,21 @@ tail(cs$events)
 
 # Flagged days in the full series
 table(cs$data$event)
+
+# Compact summary
+cs
+}
 }
 }
 \references{
 \insertAllCited{}
 }
+\seealso{
+Other anomaly detection:
+\code{\link[=kneedle]{kneedle()}},
+\code{\link[=print.rare_heatwaves]{print.rare_heatwaves()}},
+\code{\link[=rare_dbscan]{rare_dbscan()}},
+\code{\link[=rare_iforest]{rare_iforest()}},
+\code{\link[=rare_residuals]{rare_residuals()}}
+}
+\concept{anomaly detection}

@@ -28,6 +28,11 @@ This is the average \eqn{\tau}-weighted error (ATWE) of Eq. 11, calculated
 using the check function defined in Eq. 2 of
 \insertCite{Haupt_etal_2011;textual}{rarefun}.
 }
+\details{
+The mean pinball loss is the ATWE row of \code{\link{gof_qr}} and the
+\code{pinball_loss} statistic of \code{\link{permutation_test_qr}}. Unlike
+those functions, \code{pinball_loss} accepts \code{tau = 0} and \code{tau = 1}.
+}
 \examples{
 pinball_loss(obs = c(1, 2, 3), pred = 2.2, tau = 0.5)
 }
@@ -38,6 +43,13 @@ pinball_loss(obs = c(1, 2, 3), pred = 2.2, tau = 0.5)
 \code{\link{gof_qr}} for quantile-regression goodness-of-fit measures,
   and \code{\link{permutation_test_qr}} for permutation tests of the
   goodness-of-fit measures in quantile regression.
+
+Other quantile regression:
+\code{\link[=gof_qr]{gof_qr()}},
+\code{\link[=partial_qrf]{partial_qrf()}},
+\code{\link[=permutation_test_qr]{permutation_test_qr()}},
+\code{\link{permutation_test_qr-methods}}
 }
+\concept{quantile regression}
 \keyword{goodness-of-fit}
 \keyword{quantile}

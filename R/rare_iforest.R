@@ -13,12 +13,17 @@
 #' @param missing_action Character, how to handle missing values: 'fail', 'impute', or 'auto' (default: 'fail').
 #' @param scoring_metric Character, scoring method for anomalies: 'depth', 'adj_depth', or 'density' (default: 'adj_depth').
 #' @param penalize_range Logical, whether to penalize features with smaller ranges (default: TRUE).
-#' @param nthreads Integer, number of threads for parallel processing (default: \code{parallel::detectCores() - 1}).
+#' @param nthreads Integer, number of threads used by \code{isotree}
+#'   (default: \code{getOption("rarefun.nthreads", 1L)}). Set, for example,
+#'   \code{options(rarefun.nthreads = 4)} to use more threads by default; this
+#'   option is also used by \code{\link{rare_residuals}}.
 #' @param threshold Numeric, anomaly score threshold for classifying rare events (default: 0.5).
 #'   Scores above this value are classified as anomalies. Higher values are more conservative.
 #' @param sample_size Integer or fraction, number or proportion of rows to sample for training (default: NULL, uses all rows).
 #'   If <= 1, interpreted as a fraction; otherwise as an absolute count.
 #' @param ... Additional arguments passed to \code{isotree::isolation.forest}.
+#'   If \code{seed} is not supplied here, it is drawn from R's random-number
+#'   generator, so \code{set.seed()} makes the results reproducible.
 #' @return A list containing:
 #'   \itemize{
 #'     \item \code{scores}: Numeric vector of anomaly scores for each observation.
@@ -43,6 +48,7 @@
 #' @references
 #' \insertAllCited{}
 #'
+#' @family anomaly detection
 #' @seealso \code{\link{rare_dbscan}}, \code{\link{rare_residuals}}
 #' @importFrom isotree isolation.forest predict.isolation_forest
 #' @export
@@ -53,7 +59,7 @@ rare_iforest <- function(x,
                          missing_action = "fail",
                          scoring_metric = "adj_depth",
                          penalize_range = TRUE,
-                         nthreads = parallel::detectCores() - 1,
+                         nthreads = getOption("rarefun.nthreads", 1L),
                          threshold = 0.5,
                          sample_size = NULL,
                          ...) {
@@ -61,17 +67,14 @@ rare_iforest <- function(x,
     if (!is.matrix(x) && !is.data.frame(x)) {
         stop("`x` must be a matrix or data frame.")
     }
-    # if (is.data.frame(x) && !all(sapply(x, is.numeric))) {
-    #     stop("All columns in `x` must be numeric.")
-    # }
     if (missing_action == "fail" && any(is.na(x))) {
         stop("`x` contains missing values, and `missing_action` is set to 'fail'.")
     }
-    if (!is.numeric(threshold) || threshold < 0 || threshold > 1) {
-        stop("`threshold` must be a numeric value between 0 and 1.")
-    }
-    if (!requireNamespace("isotree", quietly = TRUE)) {
-        stop("Package 'isotree' is required. Please install it using install.packages('isotree').")
+    .check_prob(threshold, "threshold")
+    nthreads <- .check_count(nthreads, "nthreads")
+    extra_args <- list(...)
+    if (is.null(extra_args$seed)) {
+        extra_args$seed <- sample.int(.Machine$integer.max, 1L)
     }
 
     # Handle sample_size for subsampling
@@ -89,16 +92,15 @@ rare_iforest <- function(x,
     }
 
     # Fit isolation forest model
-    model <- isotree::isolation.forest(
+    model <- do.call(isotree::isolation.forest, c(list(
         x_sample,
         ndim = ndim,
         ntrees = ntrees,
         missing_action = missing_action,
         scoring_metric = scoring_metric,
         penalize_range = penalize_range,
-        nthreads = max(1, as.integer(nthreads)),
-        ...
-    )
+        nthreads = nthreads
+    ), extra_args))
 
     # Predict anomaly scores
     scores <- predict(model, x)

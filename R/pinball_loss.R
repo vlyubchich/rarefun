@@ -16,6 +16,12 @@
 #'
 #' @return A numeric scalar containing the mean pinball loss.
 #'
+#' @details
+#' The mean pinball loss is the ATWE row of \code{\link{gof_qr}} and the
+#' \code{pinball_loss} statistic of \code{\link{permutation_test_qr}}. Unlike
+#' those functions, \code{pinball_loss} accepts \code{tau = 0} and \code{tau = 1}.
+#'
+#' @family quantile regression
 #' @seealso \code{\link{gof_qr}} for quantile-regression goodness-of-fit measures,
 #'   and \code{\link{permutation_test_qr}} for permutation tests of the
 #'   goodness-of-fit measures in quantile regression.
@@ -37,13 +43,8 @@ pinball_loss <- function(obs, pred, tau, na.rm = FALSE) {
         !(length(pred) == 1L || length(obs) == length(pred))) {
         stop("'pred' must be scalar or have the same non-zero length as 'obs'.")
     }
-    if (!is.numeric(tau) || length(tau) != 1L || !is.finite(tau) ||
-        tau < 0 || tau > 1) {
-        stop("'tau' must be a single finite value between 0 and 1.")
-    }
-    if (!is.logical(na.rm) || length(na.rm) != 1L || is.na(na.rm)) {
-        stop("'na.rm' must be TRUE or FALSE.")
-    }
+    .check_tau(tau, open = FALSE, single = TRUE)
+    .check_flag(na.rm, "na.rm")
 
     .pinball_loss_core(
         obs = as.numeric(obs),

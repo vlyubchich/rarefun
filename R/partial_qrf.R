@@ -46,14 +46,15 @@
 #'
 #' @keywords quantile forest partial
 #'
-#' @importFrom pdp partial
+#' @family quantile regression
 #' @importFrom stats predict formula
 #'
 #' @export
 #'
 #' @examples
 #' \donttest{
-#' if (requireNamespace("ranger", quietly = TRUE) &&
+#' if (requireNamespace("pdp", quietly = TRUE) &&
+#'     requireNamespace("ranger", quietly = TRUE) &&
 #'     requireNamespace("ggplot2", quietly = TRUE)) {
 #'   library(ggplot2)
 #'
@@ -78,7 +79,8 @@
 #'       labs(fill = "Median\nexamination")
 #' }
 #'
-#' if (requireNamespace("quantreg", quietly = TRUE) &&
+#' if (requireNamespace("pdp", quietly = TRUE) &&
+#'     requireNamespace("quantreg", quietly = TRUE) &&
 #'     requireNamespace("ggplot2", quietly = TRUE)) {
 #'   library(ggplot2)
 #'
@@ -95,6 +97,7 @@ partial_qrf <- function(object, pred.var
                         ,Q = c(0.05, 0.5, 0.95)
                         ,...)
 {
+    .require_suggested("pdp", "partial_qrf")
     if (inherits(object, "ranger")) {
         if (is.null(object$forest) || is.null(object$random.node.values)) {
             stop("'object' must be a ranger model fitted with 'quantreg = TRUE' (and 'write.forest = TRUE').")

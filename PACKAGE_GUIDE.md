@@ -13,6 +13,19 @@ The rarefun package has been set up with the following structure:
 
 ### Source Code
 - **R/**: Contains all package functions
+  - `utils-checks.R`: Internal input validators (`.check_tau()`, `.check_count()`,
+    `.check_seed()`, `.check_flag()`, `.check_prob()`), `.quantile_names()`, and
+    `.require_suggested()`. Use these in new functions to keep error messages consistent.
+  - Packages in Suggests (e.g., pdp, RANN, geosphere, heatwaveR, future.apply) must be
+    guarded with `.require_suggested()` in code and `requireNamespace()` in examples.
+  - Do not use more than 2 cores by default (CRAN policy); `rare_iforest()` uses
+    `getOption("rarefun.nthreads", 1L)`.
+
+### Website, citation, and release files
+- **_pkgdown.yml** and **.github/workflows/pkgdown.yaml**: pkgdown site deployed to
+  GitHub Pages (branch `gh-pages`).
+- **inst/CITATION**: Citation for `citation("rarefun")`; add the article entry after publication.
+- **cran-comments.md**: Notes for CRAN submission.
 
 ### Documentation
 - **man/**: Documentation files (will be auto-generated)

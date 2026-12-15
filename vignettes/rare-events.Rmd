@@ -429,6 +429,7 @@ ggplot(seasonal_anom, aes(x = year, y = mean_anomaly)) +
     labs(x = "Year", y = "Deviation from 1981-2010 climatology (°C)")
 ```
 
+Winter deviations are the most variable (up to about 3 °C in either direction), and in none of the seasons does the departure from the baseline in recent years stand out from the year-to-year variability.
 The same seasonal summaries can be used as annual binary indicators (for example, years with an unusually warm spring) and compared with rare biological events using `mcc()`, as in the salmon example above.
 
 

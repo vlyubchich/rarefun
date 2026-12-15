@@ -1,0 +1,50 @@
+url: https://vlyubchich.github.io/rarefun/
+
+template:
+  bootstrap: 5
+
+navbar:
+  structure:
+    left: [intro, reference, articles, news]
+    right: [search, github]
+
+articles:
+  - title: Topics
+    navbar: ~
+    contents:
+      - getting-started
+      - rare-events
+      - qr-interpretation
+      - qr-goodness-of-fit
+
+reference:
+  - title: Anomaly detection
+    desc: Detect rare events in time series residuals and multivariate data.
+    contents:
+      - rare_residuals
+      - rare_iforest
+      - rare_dbscan
+      - rare_heatwaves
+      - print.rare_heatwaves
+      - kneedle
+  - title: Association between rare events
+    contents:
+      - mcc
+      - print.rarefun_mcc
+  - title: Quantile regression
+    desc: Interpretation and goodness of fit of quantile regression models.
+    contents:
+      - partial_qrf
+      - pinball_loss
+      - gof_qr
+      - permutation_test_qr
+      - permutation_test_qr-methods
+  - title: Spatial utilities
+    contents:
+      - match_spatial_points
+  - title: Data
+    contents:
+      - Annapolis
+  - title: Package
+    contents:
+      - rarefun-package

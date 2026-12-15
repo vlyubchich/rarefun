@@ -24,10 +24,10 @@ deviation 1 before clustering (default: TRUE).}
 \value{
 A list containing:
   \itemize{
-    \item \code{scores}: Numeric vector of approximate anomaly scores (inverse of
-      k-nearest neighbor distances, normalized to [0, 1]; higher values indicate more likely
-      anomalies). Note: These are heuristic scores and may not align perfectly with
-      DBSCAN's clustering decisions.
+    \item \code{scores}: Numeric vector of approximate anomaly scores (distances to the
+      \code{(minPts - 1)}-th nearest neighbor, rescaled to [0, 1]; higher values indicate
+      more likely anomalies). Note: These are heuristic scores and may not align perfectly
+      with DBSCAN's clustering decisions.
     \item \code{is_anomaly}: Logical vector indicating whether each observation is
       a rare event (TRUE for noise points, cluster label 0).
     \item \code{cluster}: Integer vector of cluster assignments (0 for noise, 1+ for clusters).
@@ -49,7 +49,7 @@ is not specified, it is estimated using the Kneedle algorithm of
 \insertCite{Satopaa_etal_2011;textual}{rarefun} on the sorted k-nearest neighbor
 distances (where k = \code{minPts - 1}). If \code{minPts} is not specified, it is
 computed as max(2 * ncol(x), 3). Scaling is recommended to ensure features contribute
-equally to distance calculations. The \code{scores} are approximate, based on inverse
+equally to distance calculations. The \code{scores} are approximate, based on
 k-nearest neighbor distances, and should be interpreted cautiously.
 }
 \examples{
@@ -73,4 +73,12 @@ table(result$is_anomaly)
 }
 \seealso{
 \code{\link{rare_iforest}}, \code{\link{rare_residuals}}, \code{\link{kneedle}}
+
+Other anomaly detection:
+\code{\link[=kneedle]{kneedle()}},
+\code{\link[=print.rare_heatwaves]{print.rare_heatwaves()}},
+\code{\link[=rare_heatwaves]{rare_heatwaves()}},
+\code{\link[=rare_iforest]{rare_iforest()}},
+\code{\link[=rare_residuals]{rare_residuals()}}
 }
+\concept{anomaly detection}

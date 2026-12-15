@@ -72,7 +72,9 @@ A list containing:
         \item \code{time}: Input time points.
         \item \code{value}: Original time series values.
         \item \code{residual}: Residuals from STL (seasonal) or LOESS (non-seasonal) smoothing.
-        \item \code{residual_fourier}: Residuals from Fourier smoothing (if \code{seasonal = TRUE}).
+        \item \code{residual_fourier}: Deviations from the fixed Fourier climatology
+          (mean level plus seasonal cycle estimated on \code{climatology_period}),
+          if \code{seasonal = TRUE}; \code{NA} otherwise.
         \item \code{is_anomaly_iforest}: Logical, anomalies from Isolation Forest (if applicable).
         \item \code{is_anomaly_dbscan}: Logical, anomalies from DBSCAN (if applicable).
         \item \code{score_iforest}: Anomaly scores from Isolation Forest.
@@ -103,9 +105,14 @@ Separate argument lists (\code{stl_args}, \code{iforest_args}, \code{dbscan_args
 function-specific parameters are passed correctly.
 
 For seasonal data with Date-based time indices, the \code{climatology_period} parameter
-allows specification of a reference period for estimating the Fourier seasonal cycle.
-The Fourier model is fitted using only data within this period. This is useful for
-detecting changes in seasonality patterns relative to a baseline climatology.
+allows specification of a reference period for estimating the Fourier climatology.
+The Fourier model (intercept plus \code{fourier_terms} pairs of sine and cosine
+terms) is fitted to the original values using only data within this period and
+then predicted for the whole series. Unlike the STL residuals, which adapt to
+changes in trend and seasonality, \code{residual_fourier} therefore measures
+departures from the fixed baseline, including long-term changes in level. This
+is useful for detecting shifts relative to a baseline climatology. For
+non-Date time indices, the Fourier climatology is estimated on the full series.
 
 If \code{x} is a univariate \code{ts} object with \code{frequency(x) > 1}, the function will
 automatically treat the series as seasonal (i.e., set \code{seasonal = TRUE}). When
@@ -144,14 +151,12 @@ result_fish <- rare_residuals(data.frame(time = years, value = fish_catch),
 # Aggregate Annapolis daily data to identify rare warm spring years
 # and test association with rare fish-catch years
 spring_months <- c(3, 4, 5)
-rare_tmax_spring <- result_tmax$data |>
-    dplyr::mutate(Year = format(time, "\%Y"),
-                  Month = as.numeric(format(time, "\%m"))) |>
-    dplyr::filter(Month \%in\% spring_months, Year \%in\% years) |>
-    dplyr::group_by(Year) |>
-    dplyr::summarise(rare_tmax_spring = any(is_anomaly_iforest & residual > 0)) |>
-    dplyr::arrange(Year) |>
-    dplyr::pull(rare_tmax_spring)
+tmax_year <- as.integer(format(result_tmax$data$time, "\%Y"))
+tmax_month <- as.integer(format(result_tmax$data$time, "\%m"))
+is_spring <- tmax_month \%in\% spring_months & tmax_year \%in\% years
+warm_spring_anomaly <- with(result_tmax$data, is_anomaly_iforest & residual > 0)
+rare_tmax_spring <- tapply(warm_spring_anomaly[is_spring],
+                           tmax_year[is_spring], any)
 
 # Test association between rare fish-catch years and rare warm years
 mcc_result <- mcc(result_fish$data$is_anomaly_iforest,
@@ -182,4 +187,12 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 }
 \seealso{
 \code{\link{rare_iforest}}, \code{\link{rare_dbscan}},  \code{\link{mcc}}, \code{\link[stats]{stl}}
+
+Other anomaly detection:
+\code{\link[=kneedle]{kneedle()}},
+\code{\link[=print.rare_heatwaves]{print.rare_heatwaves()}},
+\code{\link[=rare_dbscan]{rare_dbscan()}},
+\code{\link[=rare_heatwaves]{rare_heatwaves()}},
+\code{\link[=rare_iforest]{rare_iforest()}}
 }
+\concept{anomaly detection}

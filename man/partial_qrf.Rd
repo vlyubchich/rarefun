@@ -52,7 +52,8 @@ and for quantile random forests \insertCite{Meinshausen_2006}{rarefun}.
 }
 \examples{
 \donttest{
-if (requireNamespace("ranger", quietly = TRUE) &&
+if (requireNamespace("pdp", quietly = TRUE) &&
+    requireNamespace("ranger", quietly = TRUE) &&
     requireNamespace("ggplot2", quietly = TRUE)) {
   library(ggplot2)
 
@@ -77,7 +78,8 @@ if (requireNamespace("ranger", quietly = TRUE) &&
       labs(fill = "Median\nexamination")
 }
 
-if (requireNamespace("quantreg", quietly = TRUE) &&
+if (requireNamespace("pdp", quietly = TRUE) &&
+    requireNamespace("quantreg", quietly = TRUE) &&
     requireNamespace("ggplot2", quietly = TRUE)) {
   library(ggplot2)
 
@@ -97,7 +99,14 @@ if (requireNamespace("quantreg", quietly = TRUE) &&
 \seealso{
 \code{\link[pdp]{partial}}, \code{\link[ranger]{ranger}},
   \code{\link[quantreg]{rq}}, \code{\link{gof_qr}}
+
+Other quantile regression:
+\code{\link[=gof_qr]{gof_qr()}},
+\code{\link[=permutation_test_qr]{permutation_test_qr()}},
+\code{\link{permutation_test_qr-methods}},
+\code{\link[=pinball_loss]{pinball_loss()}}
 }
+\concept{quantile regression}
 \keyword{forest}
 \keyword{partial}
 \keyword{quantile}

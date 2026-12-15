@@ -38,7 +38,7 @@ test_that("gof_qr uses the shared loss and preserves its output shape", {
     pinball_loss(obs, pred[, i], quantiles[i])
   }, numeric(1))
   expected_r1 <- vapply(seq_along(quantiles), function(i) {
-    baseline <- stats::quantile(obs, probs = quantiles[i])
+    baseline <- stats::quantile(obs, probs = quantiles[i], type = 1)
     prediction_residual <- obs - pred[, i]
     baseline_residual <- obs - baseline
     prediction_sum <- sum((quantiles[i] - (prediction_residual < 0)) * prediction_residual)
@@ -51,6 +51,26 @@ test_that("gof_qr uses the shared loss and preserves its output shape", {
   expect_identical(colnames(result), c("quantile= 0.25", "quantile= 0.75"))
   expect_equal(unname(result["ATWE", ]), expected_atwe)
   expect_equal(unname(result["R1", ]), expected_r1)
+})
+
+test_that("gof_qr baseline is the loss-minimizing (type 1) sample quantile", {
+  obs <- c(1, 2, 3, 4, 10)
+  tau <- 0.9
+  # type 7 and type 1 quantiles differ here
+  expect_false(isTRUE(all.equal(stats::quantile(obs, tau, names = FALSE),
+                                stats::quantile(obs, tau, names = FALSE, type = 1))))
+
+  constants <- seq(0, 12, by = 0.01)
+  best_constant_loss <- min(sapply(constants, function(p) pinball_loss(obs, p, tau)))
+  pred_constant <- rep(stats::quantile(obs, tau, names = FALSE, type = 1), length(obs))
+
+  result <- gof_qr(obs, pred_constant, tau)
+  expect_equal(unname(result["ATWE", 1]), best_constant_loss)
+  expect_equal(unname(result["R1", 1]), 0)
+
+  # Any constant prediction has R1 <= 0 in sample
+  r1_other <- gof_qr(obs, rep(5, length(obs)), tau)["R1", 1]
+  expect_lte(r1_other, 0)
 })
 
 test_that("gof_qr infers tau from column names when tau is NULL", {

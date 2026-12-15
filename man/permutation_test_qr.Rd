@@ -14,14 +14,16 @@ permutation_test_qr(
   group_col = NULL,
   observed_predictions = NULL,
   MC = 999,
-  seed = NULL
+  seed = NULL,
+  parallel = FALSE
 )
 }
 \arguments{
 \item{data}{A non-empty data frame used for fitting and prediction.}
 
 \item{model}{Fitted model used to obtain predictions for the observed data.
-May be \code{NULL} when \code{observed_predictions} is supplied.}
+If both \code{model} and \code{observed_predictions} are \code{NULL}
+(default), the model is fitted as \code{fit_fn(data)}.}
 
 \item{response_col}{Name of the numeric response column in \code{data}.}
 
@@ -31,26 +33,43 @@ May be \code{NULL} when \code{observed_predictions} is supplied.}
 \code{fit_fn(permuted_data)} for each permutation.}
 
 \item{predict_fn}{Function that returns predictions; called as
-\code{predict_fn(model, data, tau)}.}
+\code{predict_fn(model, data, tau)}. It must return a numeric vector (for
+a single quantile) or a matrix with one row per row of \code{data} and one
+column per element of \code{tau}.}
 
 \item{group_col}{Optional name of a grouping column. If \code{NULL},
 responses are permuted globally.}
 
 \item{observed_predictions}{Optional predictions for the observed data. If
 \code{NULL}, they are obtained using \code{predict_fn} and \code{model}.
-When supplied directly, ensure they are evaluated on \code{data} in the
-same manner as \code{predict_fn} evaluates each permuted fit.}
+When supplied directly, they must be in-sample predictions on \code{data},
+computed in the same manner as \code{predict_fn} evaluates each permuted
+fit. Supplying out-of-sample (e.g., cross-validated) predictions while the
+permuted fits are evaluated in sample would make the observed statistics
+look worse than the null distribution and invalidate the test.}
 
 \item{MC}{Number of Monte Carlo permutations. Defaults to 999.}
 
-\item{seed}{Optional random seed. When supplied, the caller's existing R
-random-number state is restored on exit.}
+\item{seed}{Optional random seed. When supplied, the result is reproducible
+and the caller's existing R random-number state is restored on exit.}
+
+\item{parallel}{Logical. If \code{TRUE}, the permutations are evaluated with
+\code{\link[future.apply]{future_lapply}} using the parallel backend set by
+the user with \code{future::plan()} (e.g., \code{future::plan("multisession",
+workers = 4)}). Requires the package \code{future.apply}. Defaults to
+\code{FALSE}.}
 }
 \value{
-A list containing observed statistics, permutation distributions,
-  and Monte Carlo p-values for \code{R1} and pinball loss. Statistics and
+An object of class \code{"permutation_test_qr"}: a list containing
+  observed statistics, permutation distributions, and Monte Carlo p-values
+  for \code{R1} and pinball loss (\code{observed_R1}, \code{permutation_R1},
+  \code{p_value_R1}, \code{observed_pinball_loss},
+  \code{permutation_pinball_loss}, \code{p_value_pinball_loss}), and the
+  settings \code{tau}, \code{MC}, and \code{group_col}. Statistics and
   p-values are named by quantile; permutation distributions have one row per
-  replicate and one column per quantile.
+  replicate and one column per quantile. Use \code{print()},
+  \code{summary()}, and \code{plot()} to inspect the results
+  (see \code{\link{print.permutation_test_qr}}).
 }
 \description{
 Test the quantile-regression goodness-of-fit statistics by permuting the
@@ -58,17 +77,35 @@ response, refitting the model, and evaluating each refit on the permuted
 data. Responses are shuffled globally unless \code{group_col} is supplied,
 in which case they are shuffled separately within each group. The test
 returns an upper-tail p-value for \code{R1} and a lower-tail p-value for
-pinball loss.
+pinball loss (ATWE).
 }
 \details{
-Each permutation refits the model and scores it on the same permuted rows.
-Because permuting the response leaves its empirical quantiles unchanged, the
-null-model baseline pinball loss used in \code{R1} is computed once prior to
-the permutation loop. The Monte Carlo p-values use the plus-one correction
-with a small numerical tolerance for floating-point ties. Larger \code{R1}
-values are considered more extreme; smaller pinball-loss values are
-considered more extreme. A separate p-value is returned for each quantile;
-no adjustment for multiple testing is applied.
+Each permutation refits the model and scores it on the same permuted rows,
+so the observed and permuted statistics include the same in-sample
+optimism. Because permuting the response leaves its empirical quantiles
+unchanged, the null-model baseline pinball loss used in \code{R1} is computed
+once prior to the permutation loop. As a consequence, \code{R1} is a
+decreasing function of the pinball loss across permutations, and the two
+p-values coincide; both are reported because \code{R1} is unitless while
+the pinball loss (ATWE, see \code{\link{gof_qr}}) is in the units of the
+response.
+
+The Monte Carlo p-values use the plus-one correction with a small numerical
+tolerance for floating-point ties. Larger \code{R1} values are considered more
+extreme; smaller pinball-loss values are considered more extreme. A separate
+p-value is returned for each quantile; no adjustment for multiple testing is
+applied.
+
+\strong{Reproducibility and parallel computing.} Each permutation uses its
+own L'Ecuyer-CMRG random-number stream derived from \code{seed} (or from the
+current random-number state if \code{seed = NULL}). Both the permutation and
+any randomness inside \code{fit_fn} (e.g., in random forests) use that
+stream, so results are identical for sequential and parallel evaluation and
+for any number of workers. With \code{parallel = TRUE}, \code{fit_fn} and
+\code{predict_fn} are evaluated on the workers; refer to functions from other
+packages with \code{pkg::fun} so that the workers can find them. To avoid
+oversubscribing cores, set multithreaded models (e.g., \code{ranger}) to use
+one thread when running permutations in parallel.
 }
 \examples{
 toy_data <- data.frame(y = c(1, 2, 4, 5, 7, 8))
@@ -78,7 +115,6 @@ toy_predict <- function(model, data, tau) {
 }
 permutation_test_qr(
   data = toy_data,
-  model = toy_fit(toy_data),
   response_col = "y",
   tau = 0.5,
   fit_fn = toy_fit,
@@ -86,7 +122,29 @@ permutation_test_qr(
   MC = 19,
   seed = 1
 )
+
+\donttest{
+if (requireNamespace("quantreg", quietly = TRUE)) {
+  fit_rq <- function(data) {
+    quantreg::rq(Examination ~ Education, data = data, tau = c(0.25, 0.75))
+  }
+  predict_rq <- function(model, data, tau) predict(model, newdata = data)
+  res <- permutation_test_qr(swiss, response_col = "Examination",
+                             tau = c(0.25, 0.75), fit_fn = fit_rq,
+                             predict_fn = predict_rq, MC = 199, seed = 1)
+  res
+  summary(res)
+  plot(res)
+}
+}
 }
 \seealso{
 \code{\link{gof_qr}}, \code{\link{pinball_loss}}
+
+Other quantile regression:
+\code{\link[=gof_qr]{gof_qr()}},
+\code{\link[=partial_qrf]{partial_qrf()}},
+\code{\link{permutation_test_qr-methods}},
+\code{\link[=pinball_loss]{pinball_loss()}}
 }
+\concept{quantile regression}

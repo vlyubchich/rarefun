@@ -8,26 +8,28 @@
 
 ## Overview
 
-`rarefun` is an R package that provides a collection of functions for detecting and analyzing rare events in datasets. The package includes implementations of various anomaly detection methods and tools for spatial and temporal analysis of rare events.
+`rarefun` is an R package for detecting and analyzing rare events in environmental and ecological data, and for interpreting and evaluating quantile regression models, which describe the tails of a response distribution.
+
+Website: https://vlyubchich.github.io/rarefun/
 
 ## Features
 
-- **Anomaly Detection Methods:**
-  - Removing trend (and seasonality) to analyze rare events in residuals (`rare_residuals`), including the following techniques:
-  - Isolation forest (`rare_iforest`)
-  - DBSCAN clustering (`rare_dbscan`)
-  
-- **Spatial Analysis:**
-  - Spatial point matching based on geographic corrdinates (`match_spatial_points`), including fast nearest neighbor search
+- **Anomaly detection:**
+  - Removing trend (and seasonality) to analyze rare events in residuals (`rare_residuals`), using:
+    - isolation forest (`rare_iforest`)
+    - DBSCAN clustering (`rare_dbscan`), with the Kneedle algorithm for parameter selection (`kneedle`)
+  - Heatwaves and cold spells following Hobday et al. (2016) (`rare_heatwaves`)
 
-- **Statistical Methods:**
-  - Matthews Correlation Coefficient (`mcc`), including bootstrap confidence intervals
-  - Kneedle algorithm for knee point detection (`kneedle`)
+- **Association between rare events:**
+  - Matthews correlation coefficient with bootstrap p-values and confidence intervals, including a block bootstrap for time series (`mcc`)
 
-- **Quantile Regression:**
+- **Quantile regression:**
   - Partial dependence for quantile random forests and linear quantile regression (`partial_qrf`)
-  - Pinball loss (`pinball_loss`) and goodness-of-fit metrics R1 and ATWE (`gof_qr`)
-  - Permutation tests of quantile regression model skill (`permutation_test_qr`)
+  - Pinball loss (`pinball_loss`) and goodness-of-fit measures R1 and ATWE (`gof_qr`)
+  - Permutation tests of quantile regression model skill, with optional parallel computing (`permutation_test_qr`)
+
+- **Spatial utilities:**
+  - Matching points based on geographic coordinates (`match_spatial_points`), including fast nearest neighbor search
 
 ## Vignettes
 
@@ -62,6 +64,12 @@ data[1:5, ] <- data[1:5, ] + 10  # Add some outliers
 
 result <- rare_iforest(data, ntrees = 100, threshold = 0.7)
 table(result$is_anomaly)
+```
+
+## Citation
+
+```r
+citation("rarefun")
 ```
 
 ## Authors

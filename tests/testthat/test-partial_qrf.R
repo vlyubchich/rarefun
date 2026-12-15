@@ -1,3 +1,5 @@
+skip_if_not_installed("pdp")
+
 test_that("partial_qrf works with ranger quantile forests", {
   skip_if_not_installed("ranger")
   set.seed(1)

@@ -48,6 +48,8 @@
 #' @seealso \code{\link[geosphere]{distGeo}}, \code{\link[RANN]{nn2}}
 #'
 #' @examples
+#' if (requireNamespace("geosphere", quietly = TRUE) &&
+#'     requireNamespace("RANN", quietly = TRUE)) {
 #' # Example datasets
 #' Aa <- data.frame(
 #'   id = c("fish1", "fish2", "fish3"),
@@ -68,13 +70,17 @@
 #'
 #' # Apply maximum distance threshold
 #' match_spatial_points(Aa, Bb, max_dist = 2000)
+#' }
 #'
-#' @importFrom geosphere distGeo
-#' @importFrom RANN nn2
+#' @family spatial
 #' @importFrom stats setNames
 #' @export
 #'
 match_spatial_points <- function(A, B, max_dist = Inf, fast = TRUE, ...) {
+  .require_suggested("geosphere", "match_spatial_points")
+  if (isTRUE(fast)) {
+    .require_suggested("RANN", "match_spatial_points")
+  }
 
   # Capture input data frame names
   name_A <- deparse(substitute(A))

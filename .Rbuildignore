@@ -19,6 +19,13 @@
 
 ^README\.md$
 
+^_pkgdown\.yml$
+^docs$
+^pkgdown$
+^cran-comments\.md$
+^CRAN-SUBMISSION$
+^codecov\.yml$
+
 # Ignore locally knitted vignette artifacts (vignettes are built by R CMD build)
 ^vignettes/.*\.html$
 ^vignettes/.*\.R$

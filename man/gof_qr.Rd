@@ -29,12 +29,17 @@ Calculate goodness-of-fit measures for quantile regression as given in
 \eqn{p_v(u) = (v - I_{u<0})u}, where \eqn{I} is an indicator function with
 outputs \eqn{\{0,1\}}; and let \eqn{y_i} be the observed values,
 \eqn{\hat{y}_i(v)} fitted values for the sample of size \eqn{n} (\eqn{i = 1,\dots,n}),
-and \eqn{y_v} be the observed \eqn{v}-quantile. Then, \eqn{R^1}--an analogue of
+and \eqn{y_v} be the observed \eqn{v}-quantile (the type 1 sample quantile, see
+\code{\link[stats]{quantile}}, which minimizes \eqn{\sum_i p_v(y_i - c)} over constants
+\eqn{c}). Then, \eqn{R^1}--an analogue of
 \eqn{R^2}--is defined as
 \deqn{R^1(v) = 1 - \frac{\sum_{i=1}^n p_v(y_i - \hat{y}_i(v))}{\sum_{i=1}^n p_v(y_i - y_v)},}{R^1(v) = 1 - sum(p_v(y_i - y_hat_i(v))) / sum(p_v(y_i - y_v)),}
 and average \eqn{v}-weighted absolute error (ATWE) is
 \deqn{ATWE(v) = n^{-1}\sum_{i=1}^n p_v(y_i - \hat{y}_i(v)).}{ATWE(v) = mean(p_v(y_i - y_hat_i(v))).}
 Higher \eqn{R^1} and lower ATWE are preferred.
+ATWE is the mean pinball (check) loss, the same quantity returned by
+\code{\link{pinball_loss}} and reported as \code{pinball_loss} by
+\code{\link{permutation_test_qr}}.
 }
 \details{
 This function computes two goodness-of-fit measures for quantile regression models.
@@ -43,9 +48,17 @@ ordinary least squares regression, while \code{ATWE} measures the average predic
 error weighted by the quantile. Both measures are computed using the check function
 \eqn{p_v(u)} which asymmetrically penalizes over- and under-prediction based on the
 target quantile \eqn{v}.
+
+Because the baseline is the best constant prediction for the evaluated data,
+in-sample \eqn{R^1} is non-negative for models fitted by minimizing the check
+loss with an intercept (such as \code{\link[quantreg]{rq}});
+out of sample (e.g., on a test set), \eqn{R^1} can be negative when the model
+predicts worse than the test-set quantile.
 }
 \examples{
 \donttest{
+if (requireNamespace("ranger", quietly = TRUE) &&
+    requireNamespace("quantreg", quietly = TRUE)) {
 # Example: Quantile regression goodness-of-fit on swiss data
 # Select 30\% of data for testing
 n <- nrow(swiss)
@@ -70,6 +83,7 @@ pred_qrm <- predict(qrm, newdata = swiss[testindex, ])
 gof_qr(swiss[testindex, "Examination"], pred_qrm)
 }
 }
+}
 \references{
 \insertAllCited{}
 }
@@ -78,6 +92,13 @@ gof_qr(swiss[testindex, "Examination"], pred_qrm)
   \code{\link{pinball_loss}} for the loss function used by \code{ATWE}, and
   \code{\link{permutation_test_qr}} for permutation tests of the goodness-of-fit measures
   in quantile regression.
+
+Other quantile regression:
+\code{\link[=partial_qrf]{partial_qrf()}},
+\code{\link[=permutation_test_qr]{permutation_test_qr()}},
+\code{\link{permutation_test_qr-methods}},
+\code{\link[=pinball_loss]{pinball_loss()}}
 }
+\concept{quantile regression}
 \keyword{goodness-of-fit}
 \keyword{quantile}

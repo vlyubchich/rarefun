@@ -11,7 +11,7 @@ rare_iforest(
   missing_action = "fail",
   scoring_metric = "adj_depth",
   penalize_range = TRUE,
-  nthreads = parallel::detectCores() - 1,
+  nthreads = getOption("rarefun.nthreads", 1L),
   threshold = 0.5,
   sample_size = NULL,
   ...
@@ -33,7 +33,10 @@ More trees generally improve stability but increase computation time.}
 
 \item{penalize_range}{Logical, whether to penalize features with smaller ranges (default: TRUE).}
 
-\item{nthreads}{Integer, number of threads for parallel processing (default: \code{parallel::detectCores() - 1}).}
+\item{nthreads}{Integer, number of threads used by \code{isotree}
+(default: \code{getOption("rarefun.nthreads", 1L)}). Set, for example,
+\code{options(rarefun.nthreads = 4)} to use more threads by default; this
+option is also used by \code{\link{rare_residuals}}.}
 
 \item{threshold}{Numeric, anomaly score threshold for classifying rare events (default: 0.5).
 Scores above this value are classified as anomalies. Higher values are more conservative.}
@@ -41,7 +44,9 @@ Scores above this value are classified as anomalies. Higher values are more cons
 \item{sample_size}{Integer or fraction, number or proportion of rows to sample for training (default: NULL, uses all rows).
 If <= 1, interpreted as a fraction; otherwise as an absolute count.}
 
-\item{...}{Additional arguments passed to \code{isotree::isolation.forest}.}
+\item{...}{Additional arguments passed to \code{isotree::isolation.forest}.
+If \code{seed} is not supplied here, it is drawn from R's random-number
+generator, so \code{set.seed()} makes the results reproducible.}
 }
 \value{
 A list containing:
@@ -77,4 +82,12 @@ table(result$is_anomaly)
 }
 \seealso{
 \code{\link{rare_dbscan}}, \code{\link{rare_residuals}}
+
+Other anomaly detection:
+\code{\link[=kneedle]{kneedle()}},
+\code{\link[=print.rare_heatwaves]{print.rare_heatwaves()}},
+\code{\link[=rare_dbscan]{rare_dbscan()}},
+\code{\link[=rare_heatwaves]{rare_heatwaves()}},
+\code{\link[=rare_residuals]{rare_residuals()}}
 }
+\concept{anomaly detection}

@@ -18,10 +18,10 @@
 #' @param ... Additional arguments passed to \code{dbscan::dbscan}.
 #' @return A list containing:
 #'   \itemize{
-#'     \item \code{scores}: Numeric vector of approximate anomaly scores (inverse of
-#'       k-nearest neighbor distances, normalized to [0, 1]; higher values indicate more likely
-#'       anomalies). Note: These are heuristic scores and may not align perfectly with
-#'       DBSCAN's clustering decisions.
+#'     \item \code{scores}: Numeric vector of approximate anomaly scores (distances to the
+#'       \code{(minPts - 1)}-th nearest neighbor, rescaled to [0, 1]; higher values indicate
+#'       more likely anomalies). Note: These are heuristic scores and may not align perfectly
+#'       with DBSCAN's clustering decisions.
 #'     \item \code{is_anomaly}: Logical vector indicating whether each observation is
 #'       a rare event (TRUE for noise points, cluster label 0).
 #'     \item \code{cluster}: Integer vector of cluster assignments (0 for noise, 1+ for clusters).
@@ -34,7 +34,7 @@
 #' \insertCite{Satopaa_etal_2011;textual}{rarefun} on the sorted k-nearest neighbor
 #' distances (where k = \code{minPts - 1}). If \code{minPts} is not specified, it is
 #' computed as max(2 * ncol(x), 3). Scaling is recommended to ensure features contribute
-#' equally to distance calculations. The \code{scores} are approximate, based on inverse
+#' equally to distance calculations. The \code{scores} are approximate, based on
 #' k-nearest neighbor distances, and should be interpreted cautiously.
 #'
 #' @examples
@@ -55,6 +55,7 @@
 #' @references
 #' \insertAllCited{}
 #'
+#' @family anomaly detection
 #' @seealso \code{\link{rare_iforest}}, \code{\link{rare_residuals}}, \code{\link{kneedle}}
 #' @importFrom dbscan dbscan kNNdist
 #' @export
@@ -89,9 +90,6 @@ rare_dbscan <- function(x,
     #     stop("`minPts` must be a positive integer.")
     # }
     minPts <- as.integer(minPts)
-    if (!requireNamespace("dbscan", quietly = TRUE)) {
-        stop("Package 'dbscan' is required. Please install it using install.packages('dbscan').")
-    }
 
     # Scale data if requested
     if (scale) {
@@ -117,10 +115,14 @@ rare_dbscan <- function(x,
     # Identify anomalies (noise points, cluster 0)
     is_anomaly <- cluster == 0
 
-    # Compute approximate anomaly scores (inverse kNN distances, normalized)
-    # knn_dist <- dbscan::kNNdist(x, k = minPts - 1) # Already computed above
-    scores <- 1 / (knn_dist + 1e-10)  # Avoid division by zero
-    scores <- (scores - min(scores)) / (max(scores) - min(scores)) # Normalize to [0, 1]
+    # Anomaly scores: kNN distances rescaled to [0, 1], so that isolated points
+    # (large distance to their (minPts - 1)-th neighbor) have scores close to 1
+    knn_range <- max(knn_dist) - min(knn_dist)
+    scores <- if (knn_range > 0) {
+        (knn_dist - min(knn_dist)) / knn_range
+    } else {
+        rep(0, length(knn_dist))
+    }
 
     # Return results
     list(

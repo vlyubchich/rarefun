@@ -26,12 +26,13 @@
 #' @param ... Additional arguments passed to \code{boot::tsboot} when \code{ts} is TRUE.
 #'
 #'
-#' @return A list containing:
+#' @return An object of class \code{"rarefun_mcc"}: a list containing
 #'   \itemize{
 #'   \item \code{confusion_matrix}: The 2x2 confusion matrix.
 #'   \item \code{mcc}: The Matthews Correlation Coefficient (-1 to +1).
 #'   \item \code{chi_square_test}: The output of \code{chisq.test()}. \code{$p.value} is the parametric p-value.
-#'   \item \code{mcc_bootstrap_pv}: The p-value from the bootstrap permutation test.
+#'   \item \code{mcc_bootstrap_pv}: The two-sided bootstrap p-value for the null hypothesis MCC = 0
+#'     (see Details).
 #'   \item \code{mcc_bootstrap_ci}: The bootstrap confidence interval for the MCC.
 #'   \item \code{mcc_bootstrap_reps}: The number of bootstrap replicates used.
 #'   \item \code{positive_class}: The positive class label used.
@@ -67,12 +68,21 @@
 #' The **bootstrap test** is more computationally intensive but does not assume
 #' independence and is more robust, especially for small sample sizes or when the
 #' data may be autocorrelated.
-#' The bootstrap p-value is calculated as the proportion of bootstrap MCC values
-#' that are as extreme or more extreme than the observed MCC, using a two-tailed
-#' test.
-#' Confidence intervals for the MCC are also provided based on the bootstrap distribution.
-#' The function uses the \code{boot} package for bootstrapping.
+#' The bootstrap resamples the observed pairs \eqn{(x_i, y_i)} (in blocks if
+#' \code{ts = TRUE}), so the bootstrap distribution approximates the sampling
+#' distribution of the MCC. Percentile confidence intervals are taken from this
+#' distribution, and the two-sided p-value for the null hypothesis MCC = 0 is
+#' obtained by inverting the percentile intervals: it is the smallest
+#' \eqn{\alpha} (on a grid with step \code{1 / bootstrap_reps}) for which the
+#' \eqn{1 - \alpha} interval excludes zero, following the approach of the
+#' \code{boot.pval} package (Thulin). The smallest attainable p-value is
+#' therefore \code{1 / bootstrap_reps}.
+#' The function uses the \code{boot} package for the time series bootstrap.
 #'
+#' Printing the result shows a compact summary; the list elements can be
+#' accessed as usual (e.g., \code{res$mcc}).
+#'
+#' @family rare event association
 #' @seealso \code{\link[stats]{chisq.test}}, \code{\link[boot]{tsboot}}
 #'
 #' @examples
@@ -80,10 +90,8 @@
 #' x_vals <- rep(c(1, 0, 0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1), 3)
 #' y_vals <- rep(c(1, 0, 0, 0, 1, 1, 1, 1, 0, 1, 1, 1, 0, 0), 3)
 #' mcc_results <- mcc(x_vals, y_vals, positive_class = 1)
-#' print(mcc_results$confusion_matrix)
-#' print(paste("MCC:", round(mcc_results$mcc, 3)))
-#' print(paste("Chi-Square p-value:", round(mcc_results$chi_square_test$p.value, 4)))
-#' print(paste("Bootstrap p-value:", round(mcc_results$mcc_bootstrap_pv, 4)))
+#' mcc_results
+#' mcc_results$mcc
 #'
 #' # Example 2: No significant correlation
 #' x_rand <- rep(c(1, 0, 1, 0, 1, 0, 1, 0, 1, 0), 3)
@@ -108,9 +116,10 @@
 #' }
 #'
 #' # Check autocorrelation at lag 1
-#' mcc(ts_x, dplyr::lag(ts_x), ts = TRUE, l = 7)$mcc
+#' lag1 <- function(v) c(NA, v[-length(v)])
+#' mcc(ts_x[-1], lag1(ts_x)[-1], positive_class = 1, ts = TRUE, l = 7)$mcc
 #' acf(ts_x, main = "ACF of X Time Series, treated as numeric")
-#' mcc(ts_y, dplyr::lag(ts_y), ts = TRUE, l = 7)$mcc
+#' mcc(ts_y[-1], lag1(ts_y)[-1], positive_class = 1, ts = TRUE, l = 7)$mcc
 #' acf(ts_y, main = "ACF of Y Time Series")
 #'
 #' # Visualize the time series
@@ -118,15 +127,10 @@
 #'        main = "Time Series of X and Y", xlab = "Time")
 #'
 #' # Calculate MCC treating data as time series
-#' mcc_ts <- mcc(ts_x,
-#'               ts_y,
-#'               positive_class = 1,
-#'               ts = TRUE, l = 7, bootstrap_reps = 999)
-#' print(paste("MCC:", round(mcc_ts$mcc, 3)))
-#' print(paste("Chi-Square p-value:", round(mcc_ts$chi_square_test$p.value, 4)))
-#' print(paste("Bootstrap p-value:", round(mcc_ts$mcc_bootstrap_pv, 4)))
-#' print(paste("Bootstrap CI:",
-#'    paste(round(mcc_ts$mcc_bootstrap_ci, 3), collapse = " to ")))
+#' mcc(ts_x,
+#'     ts_y,
+#'     positive_class = 1,
+#'     ts = TRUE, l = 7, bootstrap_reps = 999)
 #'
 #' @importFrom stats chisq.test quantile rmultinom
 #' @importFrom boot tsboot
@@ -189,7 +193,7 @@ mcc <- function(x,
       warning("Only one class is present in the data. MCC and related stats cannot be calculated.")
       # Return the standard output structure with NAs for calculated values
       return(
-          list(
+          .new_mcc(list(
               confusion_matrix = NA,
               chi_square_test = NA,
               mcc = NA,
@@ -199,7 +203,7 @@ mcc <- function(x,
               positive_class = if (!is.null(positive_class)) positive_class else unique_values[1],
               confidence = confidence,
               ts = ts
-          )
+          ))
       )
   }
   if (length(unique_values) > 2) {
@@ -209,20 +213,9 @@ mcc <- function(x,
   if (length(unique(x)) > 2) {
     stop("'x' vector must be binary (contain at most two unique values).")
   }
-  if (!is.logical(ts) || length(ts) != 1) {
-    stop("`ts` must be a single logical value (TRUE or FALSE).")
-  }
-  if (!is.numeric(bootstrap_reps) || length(bootstrap_reps) != 1 ||
-      bootstrap_reps < 0 || bootstrap_reps != round(bootstrap_reps)) {
-    stop("`bootstrap_reps` must be a single non-negative integer.")
-  }
-  if (!is.numeric(confidence) || length(confidence) != 1 ||
-      confidence <= 0 || confidence >= 1) {
-    stop("`confidence` must be a single numeric value between 0 and 1 (0 < confidence < 1).")
-  }
-  if (bootstrap_reps > 0 && !requireNamespace("boot", quietly = TRUE)) {
-    stop("Package 'boot' is required for bootstrapping. Please install it using install.packages('boot').")
-  }
+  .check_flag(ts, "ts")
+  bootstrap_reps <- .check_count(bootstrap_reps, "bootstrap_reps", min = 0)
+  .check_prob(confidence, "confidence", open = TRUE)
 
   # --- Determine Positive/Negative Classes ---
   if (is.null(positive_class)) {
@@ -250,7 +243,7 @@ mcc <- function(x,
   if (any(rowSums(conf_matrix) == 0) || any(colSums(conf_matrix) == 0)) {
       warning("The confusion matrix has a row or column with all zeros. MCC is undefined and returned as NA.")
       return(
-          list(
+          .new_mcc(list(
               confusion_matrix = conf_matrix, # Return the matrix for inspection
               chi_square_test = NA,
               mcc = NA,
@@ -260,7 +253,7 @@ mcc <- function(x,
               positive_class = positive_class,
               confidence = confidence,
               ts = ts
-          )
+          ))
       )
   }
 
@@ -304,7 +297,7 @@ mcc <- function(x,
   }
 
   # --- Output results ---
-  list(
+  .new_mcc(list(
     confusion_matrix = conf_matrix,
     chi_square_test = chi_test,
     mcc = observed_mcc,
@@ -314,5 +307,42 @@ mcc <- function(x,
     positive_class = positive_class,
     confidence = confidence,
     ts = ts
-  )
+  ))
+}
+
+.new_mcc <- function(x) {
+  class(x) <- c("rarefun_mcc", "list")
+  x
+}
+
+#' Print Method for MCC Results
+#'
+#' Compact display of the output of \code{\link{mcc}}.
+#'
+#' @param x An object of class \code{"rarefun_mcc"}.
+#' @param digits Number of significant digits to print.
+#' @param ... Ignored.
+#' @return \code{x}, invisibly.
+#' @family rare event association
+#' @export
+print.rarefun_mcc <- function(x, digits = max(3L, getOption("digits") - 3L), ...) {
+  cat("\nMatthews correlation coefficient\n\n")
+  if (is.matrix(x$confusion_matrix)) {
+    cat("Confusion matrix (positive class: ", x$positive_class, "):\n", sep = "")
+    print(x$confusion_matrix)
+    cat("\n")
+  }
+  cat("MCC: ", format(x$mcc, digits = digits), "\n", sep = "")
+  if (inherits(x$chi_square_test, "htest")) {
+    cat("Chi-squared test p-value: ",
+        format.pval(x$chi_square_test$p.value, digits = digits), "\n", sep = "")
+  }
+  if (isTRUE(x$mcc_bootstrap_reps > 0) && !all(is.na(x$mcc_bootstrap_ci))) {
+    boot_type <- if (isTRUE(x$ts)) "block bootstrap" else "bootstrap"
+    cat("Bootstrap p-value (", boot_type, ", ", x$mcc_bootstrap_reps, " replicates): ",
+        format.pval(x$mcc_bootstrap_pv, digits = digits), "\n", sep = "")
+    cat(format(100 * x$confidence), "% bootstrap CI: [",
+        paste(format(x$mcc_bootstrap_ci, digits = digits), collapse = ", "), "]\n", sep = "")
+  }
+  invisible(x)
 }

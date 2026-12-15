@@ -24,8 +24,9 @@ values make the algorithm more selective, requiring a stronger peak to identify
 the knee (default: 1).}
 }
 \value{
-A numeric vector of length 2 containing the x and y coordinates of the
-  detected knee point. If no knee is found, returns \code{c(NA, NA)}. This can occur
+A named numeric vector of length 2 (\code{x} and \code{y}) containing the
+  coordinates of the detected knee point. If no knee is found, returns
+  \code{c(x = NA, y = NA)}. This can occur
   when the curve is too smooth or lacks a clear inflection point.
 }
 \description{
@@ -63,3 +64,12 @@ points(knee[1], knee[2], col = "red", pch = 19)
 \references{
 \insertAllCited{}
 }
+\seealso{
+Other anomaly detection:
+\code{\link[=print.rare_heatwaves]{print.rare_heatwaves()}},
+\code{\link[=rare_dbscan]{rare_dbscan()}},
+\code{\link[=rare_heatwaves]{rare_heatwaves()}},
+\code{\link[=rare_iforest]{rare_iforest()}},
+\code{\link[=rare_residuals]{rare_residuals()}}
+}
+\concept{anomaly detection}

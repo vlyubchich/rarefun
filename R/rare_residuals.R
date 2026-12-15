@@ -49,7 +49,9 @@
 #'         \item \code{time}: Input time points.
 #'         \item \code{value}: Original time series values.
 #'         \item \code{residual}: Residuals from STL (seasonal) or LOESS (non-seasonal) smoothing.
-#'         \item \code{residual_fourier}: Residuals from Fourier smoothing (if \code{seasonal = TRUE}).
+#'         \item \code{residual_fourier}: Deviations from the fixed Fourier climatology
+#'           (mean level plus seasonal cycle estimated on \code{climatology_period}),
+#'           if \code{seasonal = TRUE}; \code{NA} otherwise.
 #'         \item \code{is_anomaly_iforest}: Logical, anomalies from Isolation Forest (if applicable).
 #'         \item \code{is_anomaly_dbscan}: Logical, anomalies from DBSCAN (if applicable).
 #'         \item \code{score_iforest}: Anomaly scores from Isolation Forest.
@@ -72,9 +74,14 @@
 #' function-specific parameters are passed correctly.
 #'
 #' For seasonal data with Date-based time indices, the \code{climatology_period} parameter
-#' allows specification of a reference period for estimating the Fourier seasonal cycle.
-#' The Fourier model is fitted using only data within this period. This is useful for
-#' detecting changes in seasonality patterns relative to a baseline climatology.
+#' allows specification of a reference period for estimating the Fourier climatology.
+#' The Fourier model (intercept plus \code{fourier_terms} pairs of sine and cosine
+#' terms) is fitted to the original values using only data within this period and
+#' then predicted for the whole series. Unlike the STL residuals, which adapt to
+#' changes in trend and seasonality, \code{residual_fourier} therefore measures
+#' departures from the fixed baseline, including long-term changes in level. This
+#' is useful for detecting shifts relative to a baseline climatology. For
+#' non-Date time indices, the Fourier climatology is estimated on the full series.
 #'
 #' If \code{x} is a univariate \code{ts} object with \code{frequency(x) > 1}, the function will
 #' automatically treat the series as seasonal (i.e., set \code{seasonal = TRUE}). When
@@ -113,14 +120,12 @@
 #' # Aggregate Annapolis daily data to identify rare warm spring years
 #' # and test association with rare fish-catch years
 #' spring_months <- c(3, 4, 5)
-#' rare_tmax_spring <- result_tmax$data |>
-#'     dplyr::mutate(Year = format(time, "%Y"),
-#'                   Month = as.numeric(format(time, "%m"))) |>
-#'     dplyr::filter(Month %in% spring_months, Year %in% years) |>
-#'     dplyr::group_by(Year) |>
-#'     dplyr::summarise(rare_tmax_spring = any(is_anomaly_iforest & residual > 0)) |>
-#'     dplyr::arrange(Year) |>
-#'     dplyr::pull(rare_tmax_spring)
+#' tmax_year <- as.integer(format(result_tmax$data$time, "%Y"))
+#' tmax_month <- as.integer(format(result_tmax$data$time, "%m"))
+#' is_spring <- tmax_month %in% spring_months & tmax_year %in% years
+#' warm_spring_anomaly <- with(result_tmax$data, is_anomaly_iforest & residual > 0)
+#' rare_tmax_spring <- tapply(warm_spring_anomaly[is_spring],
+#'                            tmax_year[is_spring], any)
 #'
 #' # Test association between rare fish-catch years and rare warm years
 #' mcc_result <- mcc(result_fish$data$is_anomaly_iforest,
@@ -148,6 +153,7 @@
 #'      theme_minimal()
 #' }
 #' }
+#' @family anomaly detection
 #' @seealso \code{\link{rare_iforest}}, \code{\link{rare_dbscan}},  \code{\link{mcc}}, \code{\link[stats]{stl}}
 #' @importFrom stats loess na.pass predict spec.pgram lm stl ts
 #' @export
@@ -206,13 +212,6 @@ rare_residuals <- function(x, seasonal = FALSE, period = NULL,
         stop("`fourier_terms` must be a positive integer.")
     }
     fourier_terms <- as.integer(fourier_terms)
-    # Check package availability
-    if (method %in% c("iforest", "all") && !requireNamespace("isotree", quietly = TRUE)) {
-        stop("Package 'isotree' is required for Isolation Forest. Install it using install.packages('isotree').")
-    }
-    if (method %in% c("dbscan", "all") && !requireNamespace("dbscan", quietly = TRUE)) {
-        stop("Package 'dbscan' is required for DBSCAN. Install it using install.packages('dbscan').")
-    }
 
     # Extract time and value
     time <- x$time
@@ -321,23 +320,17 @@ rare_residuals <- function(x, seasonal = FALSE, period = NULL,
             fourier[[paste0("cos", k)]] <- cos(omega * k)
         }
 
-        # Fourier smoothing: fit on climatology period (if specified), predict on full series
-        if (!is.null(clim_indices)) {
-            # Fit Fourier model on climatology period only
-            fourier_data_clim <- data.frame(
-                value = (value - stl_fit$time.series[, "trend"])[clim_indices],
-                fourier[clim_indices, , drop = FALSE]
-            )
-            fourier_fit <- stats::lm(value ~ ., data = fourier_data_clim)
-            # Predict on full time series
-            fourier_data_full <- data.frame(fourier)
-            fourier_fitted <- stats::predict(fourier_fit, newdata = fourier_data_full)
-        } else {
-            # Fit and predict on full time series
-            fourier_data <- data.frame(value = value - stl_fit$time.series[, "trend"], fourier)
-            fourier_fit <- stats::lm(value ~ ., data = fourier_data)
-            fourier_fitted <- stats::predict(fourier_fit)
-        }
+        # Fixed Fourier climatology (mean level + seasonal cycle) estimated on the
+        # climatology period (if specified) or the full series, and predicted for
+        # the full series. Deviations from it include any long-term change
+        # relative to the baseline period.
+        fit_rows <- if (!is.null(clim_indices)) clim_indices else seq_len(n)
+        fourier_data_fit <- data.frame(
+            value = value[fit_rows],
+            fourier[fit_rows, , drop = FALSE]
+        )
+        fourier_fit <- stats::lm(value ~ ., data = fourier_data_fit)
+        fourier_fitted <- stats::predict(fourier_fit, newdata = data.frame(fourier))
         residual_fourier <- value - fourier_fitted
     } else {
         # LOESS for non-seasonal data

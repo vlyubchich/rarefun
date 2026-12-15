@@ -59,6 +59,8 @@ The function handles empty inputs by returning an empty data frame with appropri
 column names.
 }
 \examples{
+if (requireNamespace("geosphere", quietly = TRUE) &&
+    requireNamespace("RANN", quietly = TRUE)) {
 # Example datasets
 Aa <- data.frame(
   id = c("fish1", "fish2", "fish3"),
@@ -79,8 +81,10 @@ match_spatial_points(Aa, Bb, fast = FALSE)
 
 # Apply maximum distance threshold
 match_spatial_points(Aa, Bb, max_dist = 2000)
+}
 
 }
 \seealso{
 \code{\link[geosphere]{distGeo}}, \code{\link[RANN]{nn2}}
 }
+\concept{spatial}

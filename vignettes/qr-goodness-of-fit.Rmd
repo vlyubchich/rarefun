@@ -104,7 +104,9 @@ The average $\tau$-weighted absolute error is the pinball loss of the model,
 $$\mathrm{ATWE}(\tau) = n^{-1} \sum_{i=1}^n \rho_\tau(y_i - \hat{y}_i(\tau)),$$
 and $R^1$ compares it with the loss of a baseline model that predicts the observed $\tau$-quantile $y_\tau$ for every observation:
 $$R^1(\tau) = 1 - \frac{\sum_{i=1}^n \rho_\tau(y_i - \hat{y}_i(\tau))}{\sum_{i=1}^n \rho_\tau(y_i - y_\tau)}.$$
+Following the result above, `gof_qr()` uses the type 1 sample quantile for $y_\tau$, so the baseline is the best constant prediction.
 $R^1$ is an analogue of $R^2$: it equals 0 when the model is no better than the constant quantile, and 1 for perfect predictions.
+In sample, quantile regression with an intercept cannot do worse than the best constant, so $R^1 \ge 0$.
 It can be negative out of sample, when the model predicts worse than the constant quantile.
 Lower ATWE and higher $R^1$ are better.
 ATWE is in the units of the response, while $R^1$ is unitless.
@@ -249,11 +251,11 @@ predict_rq <- function(model, data, tau) predict(model, newdata = data)
 ```
 
 Run the permutation test with 999 permutations; the `seed` argument makes the result reproducible without changing the random number state of the session.
+When `model` is not supplied, the observed model is fitted with `fit_fn(data)`.
 
 ```{r, eval = run_all}
 pt_ricker <- permutation_test_qr(
     data = salmon,
-    model = fit_ricker(salmon),
     response_col = "logRS",
     tau = taus,
     fit_fn = fit_ricker,
@@ -261,32 +263,20 @@ pt_ricker <- permutation_test_qr(
     MC = 999,
     seed = 1
 )
-pt_ricker$observed_R1
-pt_ricker$p_value_R1
-pt_ricker$observed_pinball_loss
-pt_ricker$p_value_pinball_loss
+pt_ricker
 ```
+
+The printed summary is also available as a data frame with `summary(pt_ricker)`, and the full permutation distributions are stored in `pt_ricker$permutation_R1` and `pt_ricker$permutation_pinball_loss`.
 
 The observed in-sample $R^1$ values are modest, but larger than in most permutations, giving small p-values at each quantile.
 Note that the p-values for $R^1$ and for the pinball loss are identical.
 Permuting the response does not change its empirical quantiles, so the baseline loss in the denominator of $R^1$ is the same for all permutations, and $R^1$ is a decreasing function of the pinball loss.
 The two statistics therefore order the permutations identically; both are reported because $R^1$ is easier to interpret, while the pinball loss is in the units of the response.
 
-The permutation distributions can be plotted with the observed values (Figure \@ref(fig:permdist)).
+The `plot()` method shows the permutation distributions with the observed values (Figure \@ref(fig:permdist)); use `which = "pinball_loss"` for the loss.
 
 ```{r permdist, eval = run_all, fig.cap = "Permutation distributions of R1 for the Ricker model with SST (999 permutations). Vertical lines mark the observed values.", fig.height = 3.5}
-perm_df <- data.frame(
-    R1 = c(pt_ricker$permutation_R1),
-    Quantile = rep(colnames(pt_ricker$permutation_R1), each = pt_ricker$MC)
-)
-obs_df <- data.frame(R1 = pt_ricker$observed_R1,
-                     Quantile = names(pt_ricker$observed_R1))
-
-ggplot(perm_df, aes(R1)) +
-    geom_histogram(bins = 30) +
-    geom_vline(data = obs_df, aes(xintercept = R1), color = "red") +
-    facet_wrap(~Quantile) +
-    labs(x = expression(R^1), y = "Count")
+plot(pt_ricker)
 ```
 
 Compare with a model that uses escapement only:
@@ -295,7 +285,6 @@ Compare with a model that uses escapement only:
 fit_ricker0 <- function(data) rq(logRS ~ S, data = data, tau = taus)
 pt_ricker0 <- permutation_test_qr(
     data = salmon,
-    model = fit_ricker0(salmon),
     response_col = "logRS",
     tau = taus,
     fit_fn = fit_ricker0,
@@ -303,11 +292,10 @@ pt_ricker0 <- permutation_test_qr(
     MC = 999,
     seed = 1
 )
-pt_ricker0$observed_R1
-pt_ricker0$p_value_R1
+summary(pt_ricker0)
 ```
 
-The escapement-only model does not show evidence of skill beyond what is expected by chance, so the skill of the full model comes mainly from SST.
+The escapement-only model shows little evidence of skill beyond what is expected by chance (the smallest p-value, at the median, is about 0.1), so the skill of the full model comes mainly from SST.
 Keep in mind that the test assesses the whole model against a model with no predictors, separately for each quantile, and the p-values are not adjusted for testing several quantiles.
 With 30 years of data, these results are suggestive rather than definitive.
 
@@ -321,7 +309,6 @@ Permuting weights within species keeps these species differences and tests wheth
 fit_lw <- function(data) rq(logW ~ logL + species, data = data, tau = taus)
 pt_lw <- permutation_test_qr(
     data = fish,
-    model = fit_lw(fish),
     response_col = "logW",
     tau = taus,
     fit_fn = fit_lw,
@@ -330,9 +317,8 @@ pt_lw <- permutation_test_qr(
     MC = 199,
     seed = 1
 )
-pt_lw$observed_R1
+pt_lw
 apply(pt_lw$permutation_R1, 2, range)
-pt_lw$p_value_R1
 ```
 
 Even with the response permuted within species, the refitted models reach $R^1$ values well above zero because species alone explains much of the variation in weight.
@@ -341,7 +327,24 @@ None of the 199 permutations reached the observed $R^1$, so the p-values equal t
 
 ### Computational notes
 
-- Each permutation refits the model, so the computing time is about `MC` times the time to fit and predict once. Linear quantile regression is fast; for quantile random forests, use fewer trees or a smaller `MC`.
+- Each permutation refits the model, so the computing time is about `MC` times the time to fit and predict once. Linear quantile regression is fast; for quantile random forests, use fewer trees, a smaller `MC`, or parallel computing.
+- With `parallel = TRUE`, the permutations are distributed with the package `future.apply` according to the backend set by `future::plan()`. Each permutation uses its own random-number stream derived from `seed`, so the results are identical to the sequential run. Inside `fit_fn` and `predict_fn`, refer to functions from other packages as `pkg::fun`, and use a single thread for multithreaded models to avoid oversubscribing cores:
+
+```{r, eval = FALSE}
+fit_qrf <- function(data) {
+    ranger::ranger(logW ~ logL + species, data = data, quantreg = TRUE,
+                   num.trees = 200, num.threads = 1)
+}
+predict_qrf <- function(model, data, tau) {
+    predict(model, data, type = "quantiles", quantiles = tau)$predictions
+}
+future::plan("multisession", workers = 4)
+pt_qrf <- permutation_test_qr(fish, response_col = "logW", tau = taus,
+                              fit_fn = fit_qrf, predict_fn = predict_qrf,
+                              group_col = "species", MC = 199, seed = 1,
+                              parallel = TRUE)
+future::plan("sequential")
+```
 - Statistics are computed in sample for each refit. Flexible models such as random forests fit their training data very closely, so both the observed and permuted $R^1$ can be high, and the test may have little power. For such models, consider comparing out-of-sample performance with `gof_qr()` on held-out data.
 - Supply `observed_predictions` instead of `model` if the observed predictions are already available; they should be computed on `data` in the same way as `predict_fn` computes predictions for each permuted fit.
 
@@ -352,7 +355,7 @@ None of the 199 permutations reached the observed $R^1$, so the p-values equal t
 |---|---|---|
 | `pinball_loss()` | Mean check loss for one quantile | Accepts a scalar prediction; `tau` in [0, 1]; `na.rm` option |
 | `gof_qr()` | $R^1$ and ATWE for one or more quantiles | Infers `tau` from `rq()` and `ranger()` column names |
-| `permutation_test_qr()` | Permutation test of model skill | User-defined `fit_fn` and `predict_fn`; optional `group_col`; reproducible with `seed` |
+| `permutation_test_qr()` | Permutation test of model skill | User-defined `fit_fn` and `predict_fn`; optional `group_col`; reproducible with `seed`; `parallel = TRUE` with `future`; `print()`, `summary()`, `plot()` methods |
 
 
 ## References
