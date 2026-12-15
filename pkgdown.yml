@@ -1,0 +1,12 @@
+pandoc: 3.8.3
+pkgdown: 2.2.1
+pkgdown_sha: ~
+articles:
+  getting-started: getting-started.html
+  qr-goodness-of-fit: qr-goodness-of-fit.html
+  qr-interpretation: qr-interpretation.html
+  rare-events: rare-events.html
+last_built: 2026-12-15T19:50Z
+urls:
+  reference: https://vlyubchich.github.io/rarefun/reference
+  article: https://vlyubchich.github.io/rarefun/articles
