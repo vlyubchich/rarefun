@@ -1,3 +1,41 @@
+# Internal unchecked math kernels shared across gof_qr(), pinball_loss(), and
+# permutation_test_qr(). Callers are responsible for validating inputs.
+
+# Calculate the mean check loss for arbitrary model predictions
+.pinball_loss_core <- function(obs, pred, tau, na.rm = FALSE) {
+    u <- obs - pred
+    if (is.matrix(u)) {
+        tau_vec <- rep(tau, each = nrow(u))
+        colMeans(u * (tau_vec - (u < 0)), na.rm = na.rm)
+    } else {
+        mean(u * (tau - (u < 0)), na.rm = na.rm)
+    }
+}
+
+# Calculate the mean check loss for a baseline model that predicts the observed quantile
+# (denominator for R1 in Eq. 10 of Haupt et al. 2011)
+.baseline_pinball_loss <- function(obs, tau) {
+    q_obs <- stats::quantile(obs, probs = tau, names = FALSE)
+    pred0 <- matrix(
+        q_obs,
+        nrow = length(obs),
+        ncol = length(tau),
+        byrow = TRUE
+    )
+    .pinball_loss_core(obs, pred0, tau)
+}
+
+# Calculate the goodness-of-fit measures for quantile regression
+.gof_qr_core <- function(obs, pred, tau, baseline_loss = NULL) {
+    atwe <- .pinball_loss_core(obs, pred, tau)
+    if (is.null(baseline_loss)) {
+        baseline_loss <- .baseline_pinball_loss(obs, tau)
+    }
+    r1 <- 1 - atwe / baseline_loss
+    rbind(R1 = r1, ATWE = atwe)
+}
+
+
 #' Goodness-of-fit Measures for Quantile Regression
 #'
 #' Calculate goodness-of-fit measures for quantile regression as given in
@@ -15,11 +53,12 @@
 #' @param obs A numeric vector or a column matrix of observed values.
 #' @param pred A numeric vector or a matrix of predicted quantiles. Columns
 #'   represent different quantiles.
-#' @param quantiles Numeric vector, the quantiles for which the predictions were made
-#'   (default: NULL). If \code{pred} is a vector, \code{length(quantiles)} must be 1;
-#'   if \code{pred} is a matrix, \code{length(quantiles)} must be \code{ncol(pred)}.
-#'   If NULL, the quantiles are guessed from \code{colnames(pred)} assuming \code{pred}
-#'   are predictions from \code{\link[ranger]{ranger}} or \code{\link[quantreg]{rq}}.
+#' @param tau Numeric vector of quantile probabilities strictly between 0 and 1
+#'   for which the predictions were made (default: NULL). If \code{pred} is a
+#'   vector, \code{length(tau)} must be 1; if \code{pred} is a matrix,
+#'   \code{length(tau)} must be \code{ncol(pred)}. If NULL, the probabilities
+#'   are guessed from \code{colnames(pred)} assuming \code{pred} are predictions
+#'   from \code{\link[ranger]{ranger}} or \code{\link[quantreg]{rq}}.
 #'
 #' @return A matrix with rows for \code{R1} and \code{ATWE}, with one column per
 #'   quantile (matching the number of columns in \code{pred}).
@@ -33,8 +72,8 @@
 #' target quantile \eqn{v}.
 #'
 #' @seealso \code{\link{partial_qrf}} for partial dependence with quantile random forests,
-#'   and \code{\link{pinball_loss}} for the loss function used by \code{ATWE} and
-#'   \code{\link{permutation_test_qr}} for permutation tests of the goodness-of-fit measures 
+#'   \code{\link{pinball_loss}} for the loss function used by \code{ATWE}, and
+#'   \code{\link{permutation_test_qr}} for permutation tests of the goodness-of-fit measures
 #'   in quantile regression.
 #'
 #' @references
@@ -50,14 +89,14 @@
 #' # Select 30% of data for testing
 #' n <- nrow(swiss)
 #' testindex <- sample(1:n, 0.3 * n, replace = FALSE)
-#' # Desired quantiles
+#' # Desired quantile probabilities
 #' qs <- c(0.025, 0.5, 0.975)
 #'
 #' # Example 1: Quantile random forest
 #' # Fit a model on the training set
 #' qrf <- ranger::ranger(Examination ~ ., data = swiss[-testindex, ], quantreg = TRUE)
 #' # Predict on the testing set
-#' pred_qrf <- predict(qrf, swiss[testindex,], type = "quantiles", quantiles = qs)$predictions
+#' pred_qrf <- predict(qrf, swiss[testindex, ], type = "quantiles", quantiles = qs)$predictions
 #' # Get goodness-of-fit summary on the testing set
 #' gof_qr(swiss[testindex, "Examination"], pred_qrf)
 #'
@@ -69,32 +108,52 @@
 #' # Get goodness-of-fit summary on the testing set
 #' gof_qr(swiss[testindex, "Examination"], pred_qrm)
 #' }
-#'
+gof_qr <- function(obs, pred, tau = NULL) {
+    if (is.matrix(obs)) {
+        if (ncol(obs) != 1L) {
+            stop("'obs' must be a numeric vector or a single-column matrix.")
+        }
+        obs <- as.numeric(obs)
+    }
+    if (!is.numeric(obs) || length(obs) == 0L || any(!is.finite(obs))) {
+        stop("'obs' must be a non-empty numeric vector or single-column matrix of finite values.")
+    }
 
-gof_qr <- function(obs, pred, quantiles = NULL) {
-    pred <- cbind(pred)
-    if (is.null(quantiles)) {
-        # if not specified, try to get quantiles from the pred names
-        quantiles <- colnames(pred)
-        quantiles <- sapply(base::strsplit(quantiles, "[= ]+"), function(x) x[2])
-        quantiles <- as.numeric(quantiles)
+    if (is.null(dim(pred))) {
+        pred <- matrix(pred, ncol = 1L)
+    } else {
+        pred <- as.matrix(pred)
     }
-    if (!is.null(quantiles) && (length(quantiles) != ncol(pred))) {
-        stop("number of columns in 'pred' should match length(quantiles). Try setting 'quantiles = NULL'")
+    if (!is.numeric(pred)) {
+        stop("'pred' must be a numeric vector or matrix.")
     }
-    out <- sapply(seq_len(ncol(pred)), function(i) {
-        prediction_loss <- pinball_loss(obs, pred[,i], quantiles[i])
-        # R1 function as in Eq 10 of Haupt et al. (2011)
-        baseline_loss <- pinball_loss(
-            obs,
-            stats::quantile(obs, probs = quantiles[i]),
-            quantiles[i]
+    if (length(obs) != nrow(pred)) {
+        stop("Length of 'obs' must match the number of rows in 'pred'.")
+    }
+
+    if (is.null(tau)) {
+        cn <- colnames(pred)
+        if (is.null(cn)) {
+            stop("'tau' is NULL and 'pred' has no column names to infer probabilities from.")
+        }
+        parts <- strsplit(cn, "[= ]+")
+        tau <- suppressWarnings(
+            vapply(parts, function(x) as.numeric(x[length(x)]), numeric(1))
         )
-        R1 <- 1 - prediction_loss / baseline_loss
-        # ATME function as in Eq 11 of Haupt et al. (2011)
-        ATWE <- prediction_loss
-        c(R1 = R1, ATWE = ATWE)
-    })
-    colnames(out) <- paste0("quantile= ", quantiles)
-    out
+        if (anyNA(tau)) {
+            stop("Could not parse numeric probabilities from colnames(pred). Supply 'tau' explicitly.")
+        }
+    }
+
+    if (!is.numeric(tau) || length(tau) != ncol(pred)) {
+        stop("Number of columns in 'pred' must match length(tau). Try setting 'tau = NULL'.")
+    }
+    if (any(!is.finite(tau)) || any(tau <= 0 | tau >= 1)) {
+        stop("'tau' must contain finite values strictly between 0 and 1.")
+    }
+
+    # R1 (Eq. 10) and ATWE (Eq. 11) in Haupt et al. (2011)
+    out <- .gof_qr_core(obs, pred, tau)
+    colnames(out) <- paste0("quantile= ", tau)
+    return(out)
 }
