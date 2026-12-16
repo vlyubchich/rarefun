@@ -45,7 +45,7 @@ DBSCAN model.
 \details{
 DBSCAN identifies clusters based on density, labeling points that do not belong to
 any dense cluster as noise (cluster 0), which are treated as rare events. If \code{eps}
-is not specified, it is estimated using the Kneedle algorithm of
+is not specified, it is estimated using the kneedle algorithm of
 \insertCite{Satopaa_etal_2011;textual}{rarefun} on the sorted k-nearest neighbor
 distances (where k = \code{minPts - 1}). If \code{minPts} is not specified, it is
 computed as max(2 * ncol(x), 3). Scaling is recommended to ensure features contribute

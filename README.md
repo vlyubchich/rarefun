@@ -15,7 +15,7 @@
 - **Anomaly detection:**
   - Removing trend (and seasonality) to analyze rare events in residuals (`rare_residuals`), using:
     - isolation forest (`rare_iforest`)
-    - DBSCAN clustering (`rare_dbscan`), with the Kneedle algorithm for parameter selection (`kneedle`)
+    - DBSCAN clustering (`rare_dbscan`), with the `kneedle` algorithm for parameter selection
   - Heatwaves and cold spells following Hobday et al. (2016) (`rare_heatwaves`)
 
 - **Association between rare events:**

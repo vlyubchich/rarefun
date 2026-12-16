@@ -609,7 +609,7 @@ x |>
     labs(color = "Cluster")
 ```
 
-The `eps` parameter of DBSCAN is selected with the Kneedle algorithm [@Satopaa_etal_2011], implemented in `kneedle()`; see `vignette("getting-started", package = "rarefun")` and `?rare_dbscan` for details.
+The `eps` parameter of DBSCAN is selected with the kneedle algorithm [@Satopaa_etal_2011], implemented in `kneedle()`; see `vignette("getting-started", package = "rarefun")` and `?rare_dbscan` for details.
 
 
 ## Best practices
