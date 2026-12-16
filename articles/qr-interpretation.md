@@ -1,6 +1,6 @@
 # Interpreting quantile regression models with partial dependence
 
-## Introduction
+## 1 Introduction
 
 Environmental conditions often affect not only the average response of
 fish populations but also its variability. For example, favorable
@@ -38,7 +38,7 @@ library(quantreg)
 library(ranger)
 ```
 
-## Data: pink salmon productivity and sea surface temperature
+## 2 Data: pink salmon productivity and sea surface temperature
 
 We use the dataset `PSalmonAK` from the package `FSAdata`: escapement
 (spawners) and returns of pink salmon in northern Southeast Alaska by
@@ -47,15 +47,12 @@ temperature (SST) off Sitka, Alaska, in the year the juveniles enter the
 ocean (Quinn and Deriso 1999).
 
 The Ricker stock-recruitment model (Ricker 1954) with an environmental
-covariate is linear on the log scale:
-``` math
-\log(R/S) = a - bS + cT + \varepsilon,
-```
-where $`R`$ is returns, $`S`$ is spawners, and $`T`$ is SST. Here $`a`$
-is the productivity at low stock size, $`b`$ represents density
-dependence, and $`c`$ is the SST effect. Quantile regression estimates
-these parameters separately for each quantile $`\tau`$ of $`\log(R/S)`$.
-We express escapement in millions of fish.
+covariate is linear on the log scale: \\\log(R/S) = a - bS + cT +
+\varepsilon,\\ where \\R\\ is returns, \\S\\ is spawners, and \\T\\ is
+SST. Here \\a\\ is the productivity at low stock size, \\b\\ represents
+density dependence, and \\c\\ is the SST effect. Quantile regression
+estimates these parameters separately for each quantile \\\tau\\ of
+\\\log(R/S)\\. We express escapement in millions of fish.
 
 ``` r
 
@@ -77,7 +74,7 @@ summary(salmon)
 #>  Max.   :1989   Max.   :8.799   Max.   :12.38   Max.   : 1.9453
 ```
 
-Figure @ref(fig:salmondata) shows the productivity index against each
+Figure [1](#fig:salmondata) shows the productivity index against each
 predictor.
 
 ``` r
@@ -95,11 +92,11 @@ p1 + p2 + plot_layout(axes = "collect")
 temperature
 (SST).](qr-interpretation_files/figure-html/salmondata-1.png)
 
-Pink salmon productivity, log(R/S), versus escapement and sea surface
-temperature (SST).
+Figure 1: Pink salmon productivity, log(R/S), versus escapement and sea
+surface temperature (SST).
 
 With 30 observations, extreme quantiles are estimated from few data
-points, so we use $`\tau \in \{0.1, 0.5, 0.9\}`$ and interpret the outer
+points, so we use \\\tau \in \\0.1, 0.5, 0.9\\\\ and interpret the outer
 quantiles with caution.
 
 ``` r
@@ -107,7 +104,7 @@ quantiles with caution.
 taus <- c(0.1, 0.5, 0.9)
 ```
 
-## Linear quantile regression
+## 3 Linear quantile regression
 
 Fit the Ricker model with SST at the three quantiles and inspect the
 coefficients with bootstrap standard errors:
@@ -206,7 +203,7 @@ Note that `pred.var` refers to the original variable name (`SST`), even
 though it enters the model through
 [`splines::bs()`](https://rdrr.io/r/splines/bs.html).
 
-## Quantile random forest
+## 4 Quantile random forest
 
 A quantile random forest grows a regression forest and keeps all
 responses in the terminal nodes, so any conditional quantile can be
@@ -225,10 +222,10 @@ pd_qrf_sst <- partial_qrf(qrf, pred.var = "SST", Q = taus, grid.resolution = 20)
 For a `ranger` model, `Q` can be any set of probabilities; they do not
 need to be specified when fitting.
 
-## Comparing models
+## 5 Comparing models
 
 Combine the partial dependence results for SST from the three models
-(Figure @ref(fig:pdsst)). The rug shows the observed SST values; partial
+(Figure [2](#fig:pdsst)). The rug shows the observed SST values; partial
 dependence is unreliable outside the range of the data and where data
 are sparse.
 
@@ -254,8 +251,8 @@ ggplot(pd_sst, aes(SST, logRS, color = Quantile)) +
 0.5, and 0.9
 quantiles.](qr-interpretation_files/figure-html/pdsst-1.png)
 
-Partial dependence of pink salmon productivity on SST for the 0.1, 0.5,
-and 0.9 quantiles.
+Figure 2: Partial dependence of pink salmon productivity on SST for the
+0.1, 0.5, and 0.9 quantiles.
 
 The linear and random forest models both suggest that productivity tends
 to increase with SST over the observed range at all three quantiles. The
@@ -270,7 +267,7 @@ between the 0.1 and 0.9 curves describes the spread of the conditional
 distribution; where it changes with the predictor, the effect differs
 among quantiles.
 
-The same comparison for escapement (Figure @ref(fig:pdesc)):
+The same comparison for escapement (Figure [3](#fig:pdesc)):
 
 ``` r
 
@@ -294,8 +291,8 @@ ggplot(pd_esc, aes(S, logRS, color = Quantile)) +
 0.1, 0.5, and 0.9
 quantiles.](qr-interpretation_files/figure-html/pdesc-1.png)
 
-Partial dependence of pink salmon productivity on escapement for the
-0.1, 0.5, and 0.9 quantiles.
+Figure 3: Partial dependence of pink salmon productivity on escapement
+for the 0.1, 0.5, and 0.9 quantiles.
 
 Both models suggest lower productivity at higher escapement, as expected
 under density dependence, but the shapes differ. A single large
@@ -305,11 +302,11 @@ linear model extends its trend there, whereas the random forest
 predictions stay flat because the trees have no observations between
 about 5 and 8.8 million to split on.
 
-## Two predictors
+## 6 Two predictors
 
 Partial dependence on two predictors shows how they act jointly. Use a
 small `grid.resolution` to limit computation, since the model is
-evaluated on every combination of grid values (Figure @ref(fig:pd2d)).
+evaluated on every combination of grid values (Figure [4](#fig:pd2d)).
 
 ``` r
 
@@ -326,14 +323,14 @@ ggplot(pd_2d, aes(S, SST)) +
 the quantile random forest. Points show the observed
 data.](qr-interpretation_files/figure-html/pd2d-1.png)
 
-Partial dependence of the median log(R/S) on escapement and SST from the
-quantile random forest. Points show the observed data.
+Figure 4: Partial dependence of the median log(R/S) on escapement and
+SST from the quantile random forest. Points show the observed data.
 
 Large parts of the grid have no nearby observations (for example, high
 escapement with low SST), and the predictions there are extrapolations.
 For a single quantile, the output has no `Quantile` column.
 
-## Interpretation notes
+## 7 Interpretation notes
 
 - Partial dependence shows the average model prediction, not a causal
   effect. When predictors are strongly correlated, it averages over

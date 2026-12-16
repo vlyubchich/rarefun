@@ -53,8 +53,6 @@
 </nav><div class="container template-article">
 
 
-
-
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
 
@@ -67,24 +65,17 @@
 
     
     
-<div class="section level2">
-<h2 id="introduction">Introduction<a class="anchor" aria-label="anchor" href="#introduction"></a>
+<div class="section level2" number="1">
+<h2 id="introduction">
+<span class="header-section-number">1</span> Introduction<a class="anchor" aria-label="anchor" href="#introduction"></a>
 </h2>
-<p>This vignette shows how to identify rare events (anomalies) in time
-series with <code>rarefun</code>, visualize them, and test whether rare
-events in two series co-occur more often than expected by chance. The
-workflow is:</p>
+<p>This vignette shows how to identify rare events (anomalies) in time series with <code>rarefun</code>, visualize them, and test whether rare events in two series co-occur more often than expected by chance.
+The workflow is:</p>
 <ol style="list-style-type: decimal">
-<li>remove the smooth trend (and seasonality) from a series and flag
-unusual residuals with <code><a href="../reference/rare_residuals.html">rare_residuals()</a></code>, which uses the
-isolation forest <span class="citation">(Liu et al. 2008)</span> and
-DBSCAN <span class="citation">(Ester et al. 1996)</span>;</li>
+<li>remove the smooth trend (and seasonality) from a series and flag unusual residuals with <code><a href="../reference/rare_residuals.html">rare_residuals()</a></code>, which uses the isolation forest <span class="citation">(Liu et al. 2008)</span> and DBSCAN <span class="citation">(Ester et al. 1996)</span>;</li>
 <li>plot the flagged events;</li>
-<li>quantify the association between two sets of rare events with the
-Matthews correlation coefficient using <code><a href="../reference/mcc.html">mcc()</a></code>;</li>
-<li>for daily temperature data, detect prolonged heatwaves and cold
-spells with <code><a href="../reference/rare_heatwaves.html">rare_heatwaves()</a></code> <span class="citation">(Hobday
-et al. 2016)</span>.</li>
+<li>quantify the association between two sets of rare events with the Matthews correlation coefficient using <code><a href="../reference/mcc.html">mcc()</a></code>;</li>
+<li>for daily temperature data, detect prolonged heatwaves and cold spells with <code><a href="../reference/rare_heatwaves.html">rare_heatwaves()</a></code> <span class="citation">(Hobday et al. 2016)</span>.</li>
 </ol>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/vlyubchich/rarefun" class="external-link">rarefun</a></span><span class="op">)</span></span>
@@ -93,18 +84,16 @@ et al. 2016)</span>.</li>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/get_theme.html" class="external-link">theme_set</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_minimal</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://patchwork.data-imaginist.com" class="external-link">patchwork</a></span><span class="op">)</span></span></code></pre></div>
 </div>
-<div class="section level2">
-<h2 id="residual-based-anomaly-detection-non-seasonal-time-series">Residual-based anomaly detection (non-seasonal time series)<a class="anchor" aria-label="anchor" href="#residual-based-anomaly-detection-non-seasonal-time-series"></a>
+<div class="section level2" number="2">
+<h2 id="residual-based-anomaly-detection-non-seasonal-time-series">
+<span class="header-section-number">2</span> Residual-based anomaly detection (non-seasonal time series)<a class="anchor" aria-label="anchor" href="#residual-based-anomaly-detection-non-seasonal-time-series"></a>
 </h2>
-<div class="section level3">
-<h3 id="minimal-example">Minimal example<a class="anchor" aria-label="anchor" href="#minimal-example"></a>
+<div class="section level3" number="2.1">
+<h3 id="minimal-example">
+<span class="header-section-number">2.1</span> Minimal example<a class="anchor" aria-label="anchor" href="#minimal-example"></a>
 </h3>
-<p>As a minimal example, we use the built-in <code>BJsales</code> and
-<code>BJsales.lead</code> non-seasonal time series (Figure
-@ref(fig:BJsales)). The leading indicator <code>BJsales.lead</code> is
-known to lead <code>BJsales</code> by about 3 time steps, which makes
-these series convenient for illustrating tests of lagged
-associations.</p>
+<p>As a minimal example, we use the built-in <code>BJsales</code> and <code>BJsales.lead</code> non-seasonal time series (Figure <a href="#fig:BJsales">1</a>).
+The leading indicator <code>BJsales.lead</code> is known to lead <code>BJsales</code> by about 3 time steps, which makes these series convenient for illustrating tests of lagged associations.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mfrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">BJsales</span>, ylab <span class="op">=</span> <span class="st">"BJsales"</span>, xlab <span class="op">=</span> <span class="st">"Time"</span>, las <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
@@ -112,20 +101,16 @@ associations.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">BJsales.lead</span>, ylab <span class="op">=</span> <span class="st">"BJsales.lead"</span>, xlab <span class="op">=</span> <span class="st">"Time"</span>, las <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/grid.html" class="external-link">grid</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
-<img src="rare-events_files/figure-html/BJsales-1.png" class="r-plt" alt="BJsales and BJsales.lead time series." width="90%"><p class="caption">
-BJsales and BJsales.lead time series.
+<span style="display:block;" id="fig:BJsales"></span>
+<img src="rare-events_files/figure-html/BJsales-1.png" alt="BJsales and BJsales.lead time series." width="90%"><p class="caption">
+Figure 1: BJsales and BJsales.lead time series.
 </p>
 </div>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mfrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p><strong>First, detect anomalies</strong> in each time series using
-the function <code><a href="../reference/rare_residuals.html">rare_residuals()</a></code>, which removes smooth trends
-and identifies rare events in the residuals. Since the trends in the
-data are not very smooth, we use a small span for the locally weighted
-regression (LOESS) smoother, for the smooth to be more local. We use
-<code>ntrees = 100</code> for the isolation forest to speed up the
-computation (increase <code>ntrees</code> for more consistent
-results).</p>
+<p><strong>First, detect anomalies</strong> in each time series using the function <code><a href="../reference/rare_residuals.html">rare_residuals()</a></code>, which removes smooth trends and identifies rare events in the residuals.
+Since the trends in the data are not very smooth, we use a small span for the locally weighted regression (LOESS) smoother, for the smooth to be more local.
+We use <code>ntrees = 100</code> for the isolation forest to speed up the computation (increase <code>ntrees</code> for more consistent results).</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">123</span><span class="op">)</span></span>
 <span><span class="va">res_sales</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/rare_residuals.html">rare_residuals</a></span><span class="op">(</span><span class="va">BJsales</span>,</span>
@@ -134,8 +119,7 @@ results).</p>
 <span><span class="va">res_lead</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/rare_residuals.html">rare_residuals</a></span><span class="op">(</span><span class="va">BJsales.lead</span>,</span>
 <span>                           loess_args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>span <span class="op">=</span> <span class="fl">0.1</span><span class="op">)</span>,</span>
 <span>                           iforest_args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>ntrees <span class="op">=</span> <span class="fl">100</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p><strong>Second, visualize the identified anomalies</strong> (Figure
-@ref(fig:rareBJsales)).</p>
+<p><strong>Second, visualize the identified anomalies</strong> (Figure <a href="#fig:rareBJsales">2</a>).</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">res_sales</span><span class="op">$</span><span class="va">data</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">time</span>, y <span class="op">=</span> <span class="va">value</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span>color <span class="op">=</span> <span class="st">"gray50"</span><span class="op">)</span> <span class="op">+</span></span>
@@ -153,16 +137,15 @@ results).</p>
 <span></span>
 <span><span class="va">p1</span> <span class="op">+</span> <span class="va">p2</span> <span class="op">+</span> <span class="fu"><a href="https://patchwork.data-imaginist.com/reference/plot_layout.html" class="external-link">plot_layout</a></span><span class="op">(</span>ncol <span class="op">=</span> <span class="fl">1</span>, axes <span class="op">=</span> <span class="st">"collect"</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
-<img src="rare-events_files/figure-html/rareBJsales-1.png" class="r-plt" alt="Anomalies detected in BJsales and BJsales.lead using isolation forest." width="90%"><p class="caption">
-Anomalies detected in BJsales and BJsales.lead using isolation forest.
+<span style="display:block;" id="fig:rareBJsales"></span>
+<img src="rare-events_files/figure-html/rareBJsales-1.png" alt="Anomalies detected in BJsales and BJsales.lead using isolation forest." width="90%"><p class="caption">
+Figure 2: Anomalies detected in BJsales and BJsales.lead using isolation forest.
 </p>
 </div>
-<p><strong>Third, study the associations</strong> between the rare
-events in these two time series. Use <code>ts = TRUE</code> so that the
-time series structure is taken into account (block bootstrap) when
-computing the p-value for the Matthews correlation coefficient (MCC).
-The <code>positive_class</code> argument defines the label for the rare
-events. The contemporaneous associations are as follows:</p>
+<p><strong>Third, study the associations</strong> between the rare events in these two time series.
+Use <code>ts = TRUE</code> so that the time series structure is taken into account (block bootstrap) when computing the p-value for the Matthews correlation coefficient (MCC).
+The <code>positive_class</code> argument defines the label for the rare events.
+The contemporaneous associations are as follows:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">res0</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mcc.html">mcc</a></span><span class="op">(</span><span class="va">res_sales</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">is_anomaly_iforest</span>,</span>
 <span>            <span class="va">res_lead</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">is_anomaly_iforest</span>,</span>
@@ -173,9 +156,7 @@ events. The contemporaneous associations are as follows:</p>
 <span><span class="co">#&gt; [1] 0.4614615</span></span>
 <span><span class="va">res0</span><span class="op">$</span><span class="va">chi_square_test</span><span class="op">$</span><span class="va">p.value</span></span>
 <span><span class="co">#&gt; [1] 0.610301</span></span></code></pre></div>
-<p>Since <code>BJsales.lead</code> leads <code>BJsales</code> by about 3
-time steps, we also explore associations between rare events at lag 3
-(now displaying all outputs of the function):</p>
+<p>Since <code>BJsales.lead</code> leads <code>BJsales</code> by about 3 time steps, we also explore associations between rare events at lag 3 (now displaying all outputs of the function):</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/mcc.html">mcc</a></span><span class="op">(</span><span class="va">res_sales</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">is_anomaly_iforest</span>,</span>
 <span>    <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/lead-lag.html" class="external-link">lag</a></span><span class="op">(</span><span class="va">res_lead</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">is_anomaly_iforest</span>, <span class="fl">3</span><span class="op">)</span>,</span>
@@ -195,9 +176,7 @@ time steps, we also explore associations between rare events at lag 3
 <span><span class="co">#&gt; Chi-squared test p-value: 5.799e-09</span></span>
 <span><span class="co">#&gt; Bootstrap p-value (block bootstrap, 999 replicates): 0.001001</span></span>
 <span><span class="co">#&gt; 95% bootstrap CI: [0.2136, 0.7536]</span></span></code></pre></div>
-<p><strong>Finally, extract the identified rare events</strong> for
-<code>BJsales.lead</code> and classify them as positive or negative
-anomalies:</p>
+<p><strong>Finally, extract the identified rare events</strong> for <code>BJsales.lead</code> and classify them as positive or negative anomalies:</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">res_lead</span><span class="op">$</span><span class="va">data</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">is_anomaly_iforest</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -219,14 +198,11 @@ anomalies:</p>
 <span><span class="co">#&gt; 13  104 12.47 negative</span></span>
 <span><span class="co">#&gt; 14  114 13.87 positive</span></span></code></pre></div>
 </div>
-<div class="section level3">
-<h3 id="extended-analysis">Extended analysis<a class="anchor" aria-label="anchor" href="#extended-analysis"></a>
+<div class="section level3" number="2.2">
+<h3 id="extended-analysis">
+<span class="header-section-number">2.2</span> Extended analysis<a class="anchor" aria-label="anchor" href="#extended-analysis"></a>
 </h3>
-<p>The function <code><a href="../reference/rare_residuals.html">rare_residuals()</a></code> also applies the DBSCAN
-method by default (Figure @ref(fig:rareBJsalesDBSCAN); the argument
-<code>method</code> controls which methods are used), and the same
-analysis with <code><a href="../reference/mcc.html">mcc()</a></code> can be performed on the DBSCAN
-flags.</p>
+<p>The function <code><a href="../reference/rare_residuals.html">rare_residuals()</a></code> also applies the DBSCAN method by default (Figure <a href="#fig:rareBJsalesDBSCAN">3</a>; the argument <code>method</code> controls which methods are used), and the same analysis with <code><a href="../reference/mcc.html">mcc()</a></code> can be performed on the DBSCAN flags.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">res_sales</span><span class="op">$</span><span class="va">data</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">time</span>, y <span class="op">=</span> <span class="va">value</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span>color <span class="op">=</span> <span class="st">"gray50"</span><span class="op">)</span> <span class="op">+</span></span>
@@ -244,17 +220,15 @@ flags.</p>
 <span></span>
 <span><span class="va">p1</span> <span class="op">+</span> <span class="va">p2</span> <span class="op">+</span> <span class="fu"><a href="https://patchwork.data-imaginist.com/reference/plot_layout.html" class="external-link">plot_layout</a></span><span class="op">(</span>ncol <span class="op">=</span> <span class="fl">1</span>, axes <span class="op">=</span> <span class="st">"collect"</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
-<img src="rare-events_files/figure-html/rareBJsalesDBSCAN-1.png" class="r-plt" alt="Anomalies detected in BJsales and BJsales.lead using DBSCAN." width="90%"><p class="caption">
-Anomalies detected in BJsales and BJsales.lead using DBSCAN.
+<span style="display:block;" id="fig:rareBJsalesDBSCAN"></span>
+<img src="rare-events_files/figure-html/rareBJsalesDBSCAN-1.png" alt="Anomalies detected in BJsales and BJsales.lead using DBSCAN." width="90%"><p class="caption">
+Figure 3: Anomalies detected in BJsales and BJsales.lead using DBSCAN.
 </p>
 </div>
-<p>The <code><a href="../reference/rare_residuals.html">rare_residuals()</a></code> output provides anomaly scores for
-each method that can be used to customize the anomaly detection further.
-The scores range from 0 to 1, with higher values indicating more
-anomalous points. Thus, we can make the threshold more or less strict
-without re-running the code. For example, a sensitivity analysis
-counting the number of rare events for several isolation forest
-thresholds:</p>
+<p>The <code><a href="../reference/rare_residuals.html">rare_residuals()</a></code> output provides anomaly scores for each method that can be used to customize the anomaly detection further.
+The scores range from 0 to 1, with higher values indicating more anomalous points.
+Thus, we can make the threshold more or less strict without re-running the code.
+For example, a sensitivity analysis counting the number of rare events for several isolation forest thresholds:</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">thresholds</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0.4</span>, <span class="fl">0.9</span>, by <span class="op">=</span> <span class="fl">0.1</span><span class="op">)</span></span>
 <span><span class="va">results_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">thresholds</span>, <span class="kw">function</span><span class="op">(</span><span class="va">thresh</span><span class="op">)</span></span>
@@ -264,9 +238,7 @@ thresholds:</p>
 <span><span class="va">results_list</span></span>
 <span><span class="co">#&gt; Threshold_0.4 Threshold_0.5 Threshold_0.6 Threshold_0.7 Threshold_0.8 Threshold_0.9 </span></span>
 <span><span class="co">#&gt;            38            11             5             1             1             0</span></span></code></pre></div>
-<p>The output also contains the original data (<code>value</code>) and
-the residuals from the LOESS/STL smoother (<code>residual</code>), which
-can be analyzed further (Figure @ref(fig:trendBJsales)).</p>
+<p>The output also contains the original data (<code>value</code>) and the residuals from the LOESS/STL smoother (<code>residual</code>), which can be analyzed further (Figure <a href="#fig:trendBJsales">4</a>).</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">res_sales</span><span class="op">$</span><span class="va">data</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">time</span>, y <span class="op">=</span> <span class="va">value</span> <span class="op">-</span> <span class="va">residual</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
@@ -278,33 +250,21 @@ can be analyzed further (Figure @ref(fig:trendBJsales)).</p>
 <span></span>
 <span><span class="va">p1</span> <span class="op">+</span> <span class="va">p2</span> <span class="op">+</span> <span class="fu"><a href="https://patchwork.data-imaginist.com/reference/plot_layout.html" class="external-link">plot_layout</a></span><span class="op">(</span>ncol <span class="op">=</span> <span class="fl">1</span>, axes <span class="op">=</span> <span class="st">"collect"</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
-<img src="rare-events_files/figure-html/trendBJsales-1.png" class="r-plt" alt="BJsales trend and residuals." width="90%"><p class="caption">
-BJsales trend and residuals.
+<span style="display:block;" id="fig:trendBJsales"></span>
+<img src="rare-events_files/figure-html/trendBJsales-1.png" alt="BJsales trend and residuals." width="90%"><p class="caption">
+Figure 4: BJsales trend and residuals.
 </p>
 </div>
-<p>If you would like to remove trends in a different way (for example,
-<code>diff(BJsales)</code>) or bypass the trend removal step, use the
-functions <code><a href="../reference/rare_iforest.html">rare_iforest()</a></code> and <code><a href="../reference/rare_dbscan.html">rare_dbscan()</a></code>
-directly (see <a href="#supporting-functions">Supporting
-functions</a>).</p>
+<p>If you would like to remove trends in a different way (for example, <code>diff(BJsales)</code>) or bypass the trend removal step, use the functions <code><a href="../reference/rare_iforest.html">rare_iforest()</a></code> and <code><a href="../reference/rare_dbscan.html">rare_dbscan()</a></code> directly (see <a href="#supporting-functions">Supporting functions</a>).</p>
 </div>
-<div class="section level3">
-<h3 id="fisheries-example-salmon-productivity-and-sea-surface-temperature">Fisheries example: salmon productivity and sea surface
-temperature<a class="anchor" aria-label="anchor" href="#fisheries-example-salmon-productivity-and-sea-surface-temperature"></a>
+<div class="section level3" number="2.3">
+<h3 id="fisheries-example-salmon-productivity-and-sea-surface-temperature">
+<span class="header-section-number">2.3</span> Fisheries example: salmon productivity and sea surface temperature<a class="anchor" aria-label="anchor" href="#fisheries-example-salmon-productivity-and-sea-surface-temperature"></a>
 </h3>
-<p>The dataset <code>PSalmonAK</code> from the package
-<code>FSAdata</code> contains harvest, escapement (spawners), and
-returns of pink salmon (<em>Oncorhynchus gorbuscha</em>) in northern
-Southeast Alaska, along with the average June–November sea surface
-temperature (SST) off Sitka, Alaska <span class="citation">(Quinn and
-Deriso 1999)</span>. Returns are already matched to the brood year
-(returns two years later), and SST is matched to the year the juveniles
-are at sea, so all variables in a row refer to the same cohort. We
-compute the productivity index
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>R</mi><mi>/</mi><mi>S</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\log(R/S)</annotation></semantics></math>,
-the log of returns per spawner, which is the response variable in the
-Ricker stock-recruitment model. (If <code>FSAdata</code> is not
-installed, the code in this section is not run.)</p>
+<p>The dataset <code>PSalmonAK</code> from the package <code>FSAdata</code> contains harvest, escapement (spawners), and returns of pink salmon (<em>Oncorhynchus gorbuscha</em>) in northern Southeast Alaska, along with the average June–November sea surface temperature (SST) off Sitka, Alaska <span class="citation">(Quinn and Deriso 1999)</span>.
+Returns are already matched to the brood year (returns two years later), and SST is matched to the year the juveniles are at sea, so all variables in a row refer to the same cohort.
+We compute the productivity index <span class="math inline">\(\log(R/S)\)</span>, the log of returns per spawner, which is the response variable in the Ricker stock-recruitment model.
+(If <code>FSAdata</code> is not installed, the code in this section is not run.)</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">PSalmonAK</span>, package <span class="op">=</span> <span class="st">"FSAdata"</span><span class="op">)</span></span>
 <span><span class="va">salmon</span> <span class="op">&lt;-</span> <span class="va">PSalmonAK</span> <span class="op">|&gt;</span></span>
@@ -314,17 +274,15 @@ installed, the code in this section is not run.)</p>
 <span><span class="co">#&gt; [1] 1960 1989</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">salmon</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 30</span></span></code></pre></div>
-<p>Detect rare years in productivity and in SST. With only 30 years of
-data, we increase the number of trees for more stable isolation forest
-scores.</p>
+<p>Detect rare years in productivity and in SST.
+With only 30 years of data, we increase the number of trees for more stable isolation forest scores.</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">2024</span><span class="op">)</span></span>
 <span><span class="va">rare_rs</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/rare_residuals.html">rare_residuals</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>time <span class="op">=</span> <span class="va">salmon</span><span class="op">$</span><span class="va">year</span>, value <span class="op">=</span> <span class="va">salmon</span><span class="op">$</span><span class="va">logRS</span><span class="op">)</span>,</span>
 <span>                          iforest_args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>ntrees <span class="op">=</span> <span class="fl">500</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">rare_sst</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/rare_residuals.html">rare_residuals</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>time <span class="op">=</span> <span class="va">salmon</span><span class="op">$</span><span class="va">year</span>, value <span class="op">=</span> <span class="va">salmon</span><span class="op">$</span><span class="va">SST</span><span class="op">)</span>,</span>
 <span>                           iforest_args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>ntrees <span class="op">=</span> <span class="fl">500</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p>Figure @ref(fig:raresalmon) shows the two series with the years
-flagged by the isolation forest.</p>
+<p>Figure <a href="#fig:raresalmon">5</a> shows the two series with the years flagged by the isolation forest.</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">plot_rare</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">res</span>, <span class="va">ylab</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">res</span><span class="op">$</span><span class="va">data</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">time</span>, y <span class="op">=</span> <span class="va">value</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
@@ -337,10 +295,9 @@ flagged by the isolation forest.</p>
 <span>    <span class="fu">plot_rare</span><span class="op">(</span><span class="va">rare_sst</span>, <span class="st">"SST (°C)"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>    <span class="fu"><a href="https://patchwork.data-imaginist.com/reference/plot_layout.html" class="external-link">plot_layout</a></span><span class="op">(</span>ncol <span class="op">=</span> <span class="fl">1</span>, axes <span class="op">=</span> <span class="st">"collect"</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
-<img src="rare-events_files/figure-html/raresalmon-1.png" class="r-plt" alt="Pink salmon productivity (log returns per spawner) and sea surface temperature off Sitka, Alaska, by brood year. Points mark rare years identified with isolation forest." width="90%"><p class="caption">
-Pink salmon productivity (log returns per spawner) and sea surface
-temperature off Sitka, Alaska, by brood year. Points mark rare years
-identified with isolation forest.
+<span style="display:block;" id="fig:raresalmon"></span>
+<img src="rare-events_files/figure-html/raresalmon-1.png" alt="Pink salmon productivity (log returns per spawner) and sea surface temperature off Sitka, Alaska, by brood year. Points mark rare years identified with isolation forest." width="90%"><p class="caption">
+Figure 5: Pink salmon productivity (log returns per spawner) and sea surface temperature off Sitka, Alaska, by brood year. Points mark rare years identified with isolation forest.
 </p>
 </div>
 <p>The flagged years and the direction of each anomaly:</p>
@@ -360,10 +317,8 @@ identified with isolation forest.
 <span><span class="co">#&gt; 3 1980       TRUE          1     TRUE        1</span></span>
 <span><span class="co">#&gt; 4 1983       TRUE          1    FALSE        1</span></span>
 <span><span class="co">#&gt; 5 1984       TRUE         -1     TRUE       -1</span></span></code></pre></div>
-<p>Do rare productivity years coincide with rare SST years? The MCC
-summarizes the agreement between the two binary series; with
-<code>ts = TRUE</code>, the p-value is based on a block bootstrap that
-preserves short-term autocorrelation.</p>
+<p>Do rare productivity years coincide with rare SST years?
+The MCC summarizes the agreement between the two binary series; with <code>ts = TRUE</code>, the p-value is based on a block bootstrap that preserves short-term autocorrelation.</p>
 <div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mcc_salmon</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mcc.html">mcc</a></span><span class="op">(</span><span class="va">rare_rs</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">is_anomaly_iforest</span>,</span>
 <span>                  <span class="va">rare_sst</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">is_anomaly_iforest</span>,</span>
@@ -379,33 +334,20 @@ preserves short-term autocorrelation.</p>
 <span><span class="co">#&gt; [1] 0.5229764</span></span>
 <span><span class="va">mcc_salmon</span><span class="op">$</span><span class="va">mcc_bootstrap_pv</span></span>
 <span><span class="co">#&gt; [1] 0.1911912</span></span></code></pre></div>
-<p>In this run, two of the three rare productivity years (1980 and 1984)
-were also rare SST years, with matching signs: a warm year with
-unusually high productivity and a cool year with unusually low
-productivity. However, with 30 years and only a handful of rare years in
-each series, the confusion matrix has very small cell counts and the
-test has little power; a single matching year changes the MCC
-substantially, and the bootstrap p-value does not provide strong
-evidence of association. (For the same reason, <code><a href="https://rdrr.io/r/stats/chisq.test.html" class="external-link">chisq.test()</a></code>
-warns that its approximation may be incorrect, which is why the
-bootstrap p-value is preferred.) Such results are best treated as
-exploratory and checked against longer records or other stocks. The
-relationship between SST and productivity across the whole distribution,
-not only in rare years, is examined with quantile regression in
-<code><a href="../articles/qr-interpretation.html">vignette("qr-interpretation", package = "rarefun")</a></code>.</p>
+<p>In this run, two of the three rare productivity years (1980 and 1984) were also rare SST years, with matching signs: a warm year with unusually high productivity and a cool year with unusually low productivity.
+However, with 30 years and only a handful of rare years in each series, the confusion matrix has very small cell counts and the test has little power; a single matching year changes the MCC substantially, and the bootstrap p-value does not provide strong evidence of association.
+(For the same reason, <code><a href="https://rdrr.io/r/stats/chisq.test.html" class="external-link">chisq.test()</a></code> warns that its approximation may be incorrect, which is why the bootstrap p-value is preferred.)
+Such results are best treated as exploratory and checked against longer records or other stocks.
+The relationship between SST and productivity across the whole distribution, not only in rare years, is examined with quantile regression in <code><a href="../articles/qr-interpretation.html">vignette("qr-interpretation", package = "rarefun")</a></code>.</p>
 </div>
 </div>
-<div class="section level2">
-<h2 id="anomaly-detection-in-seasonal-time-series">Anomaly detection in seasonal time series<a class="anchor" aria-label="anchor" href="#anomaly-detection-in-seasonal-time-series"></a>
+<div class="section level2" number="3">
+<h2 id="anomaly-detection-in-seasonal-time-series">
+<span class="header-section-number">3</span> Anomaly detection in seasonal time series<a class="anchor" aria-label="anchor" href="#anomaly-detection-in-seasonal-time-series"></a>
 </h2>
-<p>For seasonal time series, we use the built-in <code>Annapolis</code>
-dataset, which contains daily maximum air temperature
-(<code>tmax</code>) and precipitation (<code>pcp</code>) from Daymet for
-Annapolis, Maryland, from 1980 to 2024. Daymet uses 365-day years (31
-December is dropped in leap years), which makes a daily <code>ts</code>
-object with <code>frequency = 365</code> exact. Air temperature is a
-common proxy for shallow-water temperature in Chesapeake Bay, where
-temperature extremes affect fish habitat and survival.</p>
+<p>For seasonal time series, we use the built-in <code>Annapolis</code> dataset, which contains daily maximum air temperature (<code>tmax</code>) and precipitation (<code>pcp</code>) from Daymet for Annapolis, Maryland, from 1980 to 2024.
+Daymet uses 365-day years (31 December is dropped in leap years), which makes a daily <code>ts</code> object with <code>frequency = 365</code> exact.
+Air temperature is a common proxy for shallow-water temperature in Chesapeake Bay, where temperature extremes affect fish habitat and survival.</p>
 <div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">Annapolis</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">Annapolis</span><span class="op">)</span></span>
@@ -426,25 +368,23 @@ temperature extremes affect fish habitat and survival.</p>
 <span><span class="co">#&gt;  Mean   :2002-07-01   Mean   :  3.209   Mean   : 19.39  </span></span>
 <span><span class="co">#&gt;  3rd Qu.:2013-10-01   3rd Qu.:  2.200   3rd Qu.: 28.01  </span></span>
 <span><span class="co">#&gt;  Max.   :2024-12-30   Max.   :156.660   Max.   : 39.22</span></span></code></pre></div>
-<p>Visualize the temperature time series (Figure
-@ref(fig:annapolistmax)).</p>
+<p>Visualize the temperature time series (Figure <a href="#fig:annapolistmax">6</a>).</p>
 <div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">Annapolis</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">date</span>, y <span class="op">=</span> <span class="va">tmax</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span>color <span class="op">=</span> <span class="st">"gray50"</span>, linewidth <span class="op">=</span> <span class="fl">0.3</span><span class="op">)</span> <span class="op">+</span></span>
 <span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Date"</span>, y <span class="op">=</span> <span class="st">"Maximum temperature (°C)"</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
-<img src="rare-events_files/figure-html/annapolistmax-1.png" class="r-plt" alt="Daily maximum temperature in Annapolis, Maryland (1980-2024)." width="90%"><p class="caption">
-Daily maximum temperature in Annapolis, Maryland (1980-2024).
+<span style="display:block;" id="fig:annapolistmax"></span>
+<img src="rare-events_files/figure-html/annapolistmax-1.png" alt="Daily maximum temperature in Annapolis, Maryland (1980-2024)." width="90%"><p class="caption">
+Figure 6: Daily maximum temperature in Annapolis, Maryland (1980-2024).
 </p>
 </div>
-<div class="section level3">
-<h3 id="residual-based-anomalies">Residual-based anomalies<a class="anchor" aria-label="anchor" href="#residual-based-anomalies"></a>
+<div class="section level3" number="3.1">
+<h3 id="residual-based-anomalies">
+<span class="header-section-number">3.1</span> Residual-based anomalies<a class="anchor" aria-label="anchor" href="#residual-based-anomalies"></a>
 </h3>
-<p>We detect anomalies in seasonal time series by first removing the
-trend and seasonal components. The function
-<code><a href="../reference/rare_residuals.html">rare_residuals()</a></code> supports seasonal decomposition via STL
-(seasonal-trend decomposition using LOESS), then applies the isolation
-forest and/or DBSCAN to the residuals.</p>
+<p>We detect anomalies in seasonal time series by first removing the trend and seasonal components.
+The function <code><a href="../reference/rare_residuals.html">rare_residuals()</a></code> supports seasonal decomposition via STL (seasonal-trend decomposition using LOESS), then applies the isolation forest and/or DBSCAN to the residuals.</p>
 <div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Convert to a ts object (frequency = 365 for daily Daymet data)</span></span>
 <span><span class="va">tmax_ts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/ts.html" class="external-link">ts</a></span><span class="op">(</span><span class="va">Annapolis</span><span class="op">$</span><span class="va">tmax</span>, start <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1980</span>, <span class="fl">1</span><span class="op">)</span>, frequency <span class="op">=</span> <span class="fl">365</span><span class="op">)</span></span>
@@ -456,11 +396,8 @@ forest and/or DBSCAN to the residuals.</p>
 <span>                           stl_args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>l.window <span class="op">=</span> <span class="fl">365</span> <span class="op">*</span> <span class="fl">2</span> <span class="op">+</span> <span class="fl">1</span><span class="op">)</span>,</span>
 <span>                           method <span class="op">=</span> <span class="st">"iforest"</span>,</span>
 <span>                           iforest_args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>ntrees <span class="op">=</span> <span class="fl">100</span>, threshold <span class="op">=</span> <span class="fl">0.6</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p>Visualize the detected anomalies for the last 10 years (Figure
-@ref(fig:raretmax)). Positive anomalies are not necessarily the highest
-temperatures but rather days unusually warm for their time of year
-(often in winter and spring), while many negative anomalies correspond
-to the coldest days.</p>
+<p>Visualize the detected anomalies for the last 10 years (Figure <a href="#fig:raretmax">7</a>).
+Positive anomalies are not necessarily the highest temperatures but rather days unusually warm for their time of year (often in winter and spring), while many negative anomalies correspond to the coldest days.</p>
 <div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">tmax_anom</span> <span class="op">&lt;-</span> <span class="va">res_tmax</span><span class="op">$</span><span class="va">data</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>date <span class="op">=</span> <span class="va">Annapolis</span><span class="op">$</span><span class="va">date</span>,</span>
@@ -475,9 +412,9 @@ to the coldest days.</p>
 <span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Date"</span>, y <span class="op">=</span> <span class="st">"Temperature (°C)"</span>, color <span class="op">=</span> <span class="st">"Anomaly type"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_manual.html" class="external-link">scale_color_manual</a></span><span class="op">(</span>values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"positive"</span> <span class="op">=</span> <span class="st">"tomato"</span>, <span class="st">"negative"</span> <span class="op">=</span> <span class="st">"cornflowerblue"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
-<img src="rare-events_files/figure-html/raretmax-1.png" class="r-plt" alt="Anomalies detected in daily maximum temperature using isolation forest (2015-2024)." width="90%"><p class="caption">
-Anomalies detected in daily maximum temperature using isolation forest
-(2015-2024).
+<span style="display:block;" id="fig:raretmax"></span>
+<img src="rare-events_files/figure-html/raretmax-1.png" alt="Anomalies detected in daily maximum temperature using isolation forest (2015-2024)." width="90%"><p class="caption">
+Figure 7: Anomalies detected in daily maximum temperature using isolation forest (2015-2024).
 </p>
 </div>
 <p>Export the anomalous days for further examination:</p>
@@ -502,10 +439,8 @@ Anomalies detected in daily maximum temperature using isolation forest
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; negative positive </span></span>
 <span><span class="co">#&gt;       27       41</span></span></code></pre></div>
-<p>Visualize the trend-seasonal component and the residuals (Figure
-@ref(fig:stltmax)). The residuals should be centered around zero and
-show as little pattern as possible, indicating that the STL
-decomposition has removed the trend and seasonal patterns.</p>
+<p>Visualize the trend-seasonal component and the residuals (Figure <a href="#fig:stltmax">8</a>).
+The residuals should be centered around zero and show as little pattern as possible, indicating that the STL decomposition has removed the trend and seasonal patterns.</p>
 <div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">res_tmax</span><span class="op">$</span><span class="va">data</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">time</span>, y <span class="op">=</span> <span class="va">value</span> <span class="op">-</span> <span class="va">residual</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span>linewidth <span class="op">=</span> <span class="fl">0.3</span><span class="op">)</span> <span class="op">+</span></span>
@@ -518,22 +453,20 @@ decomposition has removed the trend and seasonal patterns.</p>
 <span></span>
 <span><span class="va">p1</span> <span class="op">+</span> <span class="va">p2</span> <span class="op">+</span> <span class="fu"><a href="https://patchwork.data-imaginist.com/reference/plot_layout.html" class="external-link">plot_layout</a></span><span class="op">(</span>ncol <span class="op">=</span> <span class="fl">1</span>, axes <span class="op">=</span> <span class="st">"collect"</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
-<img src="rare-events_files/figure-html/stltmax-1.png" class="r-plt" alt="STL decomposition components for daily maximum temperature." width="90%"><p class="caption">
-STL decomposition components for daily maximum temperature.
+<span style="display:block;" id="fig:stltmax"></span>
+<img src="rare-events_files/figure-html/stltmax-1.png" alt="STL decomposition components for daily maximum temperature." width="90%"><p class="caption">
+Figure 8: STL decomposition components for daily maximum temperature.
 </p>
 </div>
 </div>
-<div class="section level3">
-<h3 id="seasonality-shifts">Seasonality shifts<a class="anchor" aria-label="anchor" href="#seasonality-shifts"></a>
+<div class="section level3" number="3.2">
+<h3 id="seasonality-shifts">
+<span class="header-section-number">3.2</span> Seasonality shifts<a class="anchor" aria-label="anchor" href="#seasonality-shifts"></a>
 </h3>
-<p>Beyond isolated anomalies, we can look for shifts relative to a fixed
-baseline climatology. STL adapts its trend and seasonal components over
-time, so its residuals describe short-term departures. In contrast, when
-<code><a href="../reference/rare_residuals.html">rare_residuals()</a></code> receives a <code>Date</code> time index
-and <code>seasonal = TRUE</code>, it also fits a fixed Fourier seasonal
-cycle within a reference <code>climatology_period</code> and returns the
-deviations from it as <code>residual_fourier</code>. Here we use the
-1981–2010 period as the baseline.</p>
+<p>Beyond isolated anomalies, we can look for shifts relative to a fixed baseline climatology.
+STL adapts its trend and seasonal components over time, so its residuals describe short-term departures.
+In contrast, when <code><a href="../reference/rare_residuals.html">rare_residuals()</a></code> receives a <code>Date</code> time index and <code>seasonal = TRUE</code>, it also fits a fixed Fourier seasonal cycle within a reference <code>climatology_period</code> and returns the deviations from it as <code>residual_fourier</code>.
+Here we use the 1981–2010 period as the baseline.</p>
 <div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">tmax_df</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>time <span class="op">=</span> <span class="va">Annapolis</span><span class="op">$</span><span class="va">date</span>, value <span class="op">=</span> <span class="va">Annapolis</span><span class="op">$</span><span class="va">tmax</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">456</span><span class="op">)</span></span>
@@ -545,9 +478,7 @@ deviations from it as <code>residual_fourier</code>. Here we use the
 <span>                           iforest_args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>ntrees <span class="op">=</span> <span class="fl">100</span>, threshold <span class="op">=</span> <span class="fl">0.6</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">res_clim</span><span class="op">$</span><span class="va">params</span><span class="op">$</span><span class="va">climatology_period</span></span>
 <span><span class="co">#&gt; [1] "1981-01-01" "2010-12-31"</span></span></code></pre></div>
-<p>Averaging <code>residual_fourier</code> by year and season shows how
-temperatures in each season depart from the 1981–2010 baseline (Figure
-@ref(fig:seasonalshift)).</p>
+<p>Averaging <code>residual_fourier</code> by year and season shows how temperatures in each season depart from the 1981–2010 baseline (Figure <a href="#fig:seasonalshift">9</a>).</p>
 <div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">seasonal_anom</span> <span class="op">&lt;-</span> <span class="va">res_clim</span><span class="op">$</span><span class="va">data</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>month <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="va">time</span>, <span class="st">"%m"</span><span class="op">)</span><span class="op">)</span>,</span>
@@ -573,33 +504,21 @@ temperatures in each season depart from the 1981–2010 baseline (Figure
 <span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span><span class="va">season</span>, ncol <span class="op">=</span> <span class="fl">2</span><span class="op">)</span> <span class="op">+</span></span>
 <span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Year"</span>, y <span class="op">=</span> <span class="st">"Deviation from 1981-2010 climatology (°C)"</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
-<img src="rare-events_files/figure-html/seasonalshift-1.png" class="r-plt" alt="Seasonal mean deviations of daily maximum temperature from the 1981-2010 Fourier climatology in Annapolis, MD." width="90%"><p class="caption">
-Seasonal mean deviations of daily maximum temperature from the 1981-2010
-Fourier climatology in Annapolis, MD.
+<span style="display:block;" id="fig:seasonalshift"></span>
+<img src="rare-events_files/figure-html/seasonalshift-1.png" alt="Seasonal mean deviations of daily maximum temperature from the 1981-2010 Fourier climatology in Annapolis, MD." width="90%"><p class="caption">
+Figure 9: Seasonal mean deviations of daily maximum temperature from the 1981-2010 Fourier climatology in Annapolis, MD.
 </p>
 </div>
-<p>Winter deviations are the most variable (up to about 3 °C in either
-direction), and in none of the seasons does the departure from the
-baseline in recent years stand out from the year-to-year variability.
-The same seasonal summaries can be used as annual binary indicators (for
-example, years with an unusually warm spring) and compared with rare
-biological events using <code><a href="../reference/mcc.html">mcc()</a></code>, as in the salmon example
-above.</p>
+<p>Winter deviations are the most variable (up to about 3 °C in either direction), and in none of the seasons does the departure from the baseline in recent years stand out from the year-to-year variability.
+The same seasonal summaries can be used as annual binary indicators (for example, years with an unusually warm spring) and compared with rare biological events using <code><a href="../reference/mcc.html">mcc()</a></code>, as in the salmon example above.</p>
 </div>
-<div class="section level3">
-<h3 id="heatwaves-and-cold-spells">Heatwaves and cold spells<a class="anchor" aria-label="anchor" href="#heatwaves-and-cold-spells"></a>
+<div class="section level3" number="3.3">
+<h3 id="heatwaves-and-cold-spells">
+<span class="header-section-number">3.3</span> Heatwaves and cold spells<a class="anchor" aria-label="anchor" href="#heatwaves-and-cold-spells"></a>
 </h3>
-<p>The <code><a href="../reference/rare_heatwaves.html">rare_heatwaves()</a></code> function provides a wrapper around
-the package <code>heatwaveR</code> to detect discrete, prolonged high-
-or low-temperature events following <span class="citation">Hobday et al.
-(2016)</span>. Although the definition was developed for marine
-heatwaves, the same approach applies to detecting prolonged negative
-temperature events (cold spells) and can be applied to entirely
-different daily temperature series (e.g., detect droughts or wet seasons
-based on time series of precipitation).</p>
-<p>Detect heatwaves in the Annapolis temperature data, using the
-1991–2020 climatology, a 90th percentile threshold, and a minimum
-duration of 5 days:</p>
+<p>The <code><a href="../reference/rare_heatwaves.html">rare_heatwaves()</a></code> function provides a wrapper around the package <code>heatwaveR</code> to detect discrete, prolonged high- or low-temperature events following <span class="citation">Hobday et al. (2016)</span>.
+Although the definition was developed for marine heatwaves, the same approach applies to detecting prolonged negative temperature events (cold spells) and can be applied to entirely different daily temperature series (e.g., detect droughts or wet seasons based on time series of precipitation).</p>
+<p>Detect heatwaves in the Annapolis temperature data, using the 1991–2020 climatology, a 90th percentile threshold, and a minimum duration of 5 days:</p>
 <div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">hw</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/rare_heatwaves.html">rare_heatwaves</a></span><span class="op">(</span><span class="va">Annapolis</span>,</span>
 <span>                     date_col <span class="op">=</span> <span class="st">"date"</span>,</span>
@@ -626,8 +545,7 @@ duration of 5 days:</p>
 <span><span class="co">#&gt; 49       49 2023-09-03 2023-09-08        6        7.2714              38.8625</span></span>
 <span><span class="co">#&gt; 50       50 2023-10-26 2023-10-30        5       10.7328              41.2166</span></span>
 <span><span class="co">#&gt; 51       51 2024-07-05 2024-07-09        5        4.8952              22.0650</span></span></code></pre></div>
-<p>Visualize the temperature time series with the 90th percentile
-threshold and detected heatwaves (Figure @ref(fig:heatwaves)).</p>
+<p>Visualize the temperature time series with the 90th percentile threshold and detected heatwaves (Figure <a href="#fig:heatwaves">10</a>).</p>
 <div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">hw</span><span class="op">$</span><span class="va">data</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">date</span> <span class="op">&gt;=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2022-01-01"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -638,11 +556,9 @@ threshold and detected heatwaves (Figure @ref(fig:heatwaves)).</p>
 <span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span>color <span class="op">=</span> <span class="st">"black"</span>, linewidth <span class="op">=</span> <span class="fl">0.3</span><span class="op">)</span> <span class="op">+</span></span>
 <span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Date"</span>, y <span class="op">=</span> <span class="st">"Temperature (°C)"</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
-<img src="rare-events_files/figure-html/heatwaves-1.png" class="r-plt" alt="Detected heatwaves in Annapolis, MD (last 3 years shown). Black line: daily tmax; blue line: climatology; green dashed line: 90th percentile threshold; red filled areas: heatwaves. Note the heatwaveR syntax for filled polygons." width="90%"><p class="caption">
-Detected heatwaves in Annapolis, MD (last 3 years shown). Black line:
-daily tmax; blue line: climatology; green dashed line: 90th percentile
-threshold; red filled areas: heatwaves. Note the heatwaveR syntax for
-filled polygons.
+<span style="display:block;" id="fig:heatwaves"></span>
+<img src="rare-events_files/figure-html/heatwaves-1.png" alt="Detected heatwaves in Annapolis, MD (last 3 years shown). Black line: daily tmax; blue line: climatology; green dashed line: 90th percentile threshold; red filled areas: heatwaves. Note the heatwaveR syntax for filled polygons." width="90%"><p class="caption">
+Figure 10: Detected heatwaves in Annapolis, MD (last 3 years shown). Black line: daily tmax; blue line: climatology; green dashed line: 90th percentile threshold; red filled areas: heatwaves. Note the heatwaveR syntax for filled polygons.
 </p>
 </div>
 <p>Detect cold spells by setting <code>cold_spells = TRUE</code>:</p>
@@ -685,18 +601,13 @@ filled polygons.
 <span>                fill <span class="op">=</span> <span class="st">"cornflowerblue"</span>, color <span class="op">=</span> <span class="cn">NA</span><span class="op">)</span> <span class="op">+</span></span>
 <span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Date"</span>, y <span class="op">=</span> <span class="st">"Temperature (°C)"</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
-<img src="rare-events_files/figure-html/coldspells-1.png" class="r-plt" alt="Detected cold spells in Annapolis, MD (last 3 years shown). Black line: daily tmax; blue line: climatology; green dashed line: 10th percentile threshold; blue filled areas: cold spells. Note the default ggplot2 syntax for filled polygons." width="90%"><p class="caption">
-Detected cold spells in Annapolis, MD (last 3 years shown). Black line:
-daily tmax; blue line: climatology; green dashed line: 10th percentile
-threshold; blue filled areas: cold spells. Note the default ggplot2
-syntax for filled polygons.
+<span style="display:block;" id="fig:coldspells"></span>
+<img src="rare-events_files/figure-html/coldspells-1.png" alt="Detected cold spells in Annapolis, MD (last 3 years shown). Black line: daily tmax; blue line: climatology; green dashed line: 10th percentile threshold; blue filled areas: cold spells. Note the default ggplot2 syntax for filled polygons." width="90%"><p class="caption">
+Figure 11: Detected cold spells in Annapolis, MD (last 3 years shown). Black line: daily tmax; blue line: climatology; green dashed line: 10th percentile threshold; blue filled areas: cold spells. Note the default ggplot2 syntax for filled polygons.
 </p>
 </div>
-<p>Annual counts of heatwave days can be compared with annual biological
-indices, and years with heatwaves can be treated as rare-event
-indicators in <code><a href="../reference/mcc.html">mcc()</a></code>. Figure @ref(fig:annualhw) shows the
-number of heatwave days in each year, where years with no heatwave days
-have a count of zero.</p>
+<p>Annual counts of heatwave days can be compared with annual biological indices, and years with heatwaves can be treated as rare-event indicators in <code><a href="../reference/mcc.html">mcc()</a></code>.
+Figure <a href="#fig:annualhw">12</a> shows the number of heatwave days in each year, where years with no heatwave days have a count of zero.</p>
 <div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">annual_hw</span> <span class="op">&lt;-</span> <span class="va">hw</span><span class="op">$</span><span class="va">data</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>year <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="va">date</span>, <span class="st">"%Y"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -721,27 +632,27 @@ have a count of zero.</p>
 <span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_bar.html" class="external-link">geom_col</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"salmon"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Year"</span>, y <span class="op">=</span> <span class="st">"Heatwave days"</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
-<img src="rare-events_files/figure-html/annualhw-1.png" class="r-plt" alt="Number of heatwave days per year in Annapolis, MD (1980-2024)." width="90%"><p class="caption">
-Number of heatwave days per year in Annapolis, MD (1980-2024).
+<span style="display:block;" id="fig:annualhw"></span>
+<img src="rare-events_files/figure-html/annualhw-1.png" alt="Number of heatwave days per year in Annapolis, MD (1980-2024)." width="90%"><p class="caption">
+Figure 12: Number of heatwave days per year in Annapolis, MD (1980-2024).
 </p>
 </div>
 </div>
 </div>
-<div class="section level2">
-<h2 id="supporting-functions">Supporting functions<a class="anchor" aria-label="anchor" href="#supporting-functions"></a>
+<div class="section level2" number="4">
+<h2 id="supporting-functions">
+<span class="header-section-number">4</span> Supporting functions<a class="anchor" aria-label="anchor" href="#supporting-functions"></a>
 </h2>
-<div class="section level3">
-<h3 id="isolation-forest">Isolation forest<a class="anchor" aria-label="anchor" href="#isolation-forest"></a>
+<div class="section level3" number="4.1">
+<h3 id="isolation-forest">
+<span class="header-section-number">4.1</span> Isolation forest<a class="anchor" aria-label="anchor" href="#isolation-forest"></a>
 </h3>
-<p>The isolation forest algorithm can be applied separately using the
-<code><a href="../reference/rare_iforest.html">rare_iforest()</a></code> function. For example, apply it to the
-<code>BJsales</code> time series detrended by taking consecutive
-differences:</p>
+<p>The isolation forest algorithm can be applied separately using the <code><a href="../reference/rare_iforest.html">rare_iforest()</a></code> function.
+For example, apply it to the <code>BJsales</code> time series detrended by taking consecutive differences:</p>
 <div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/SparseM/man/SparseM.ontology.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/diff.html" class="external-link">diff</a></span><span class="op">(</span><span class="va">BJsales</span><span class="op">)</span>, ncol <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">res_diffsales</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/rare_iforest.html">rare_iforest</a></span><span class="op">(</span><span class="va">x</span>, ntrees <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span></code></pre></div>
-<p>Count the detected anomalies (<code>TRUE</code>) at the default
-threshold of 0.5 and report their times:</p>
+<p>Count the detected anomalies (<code>TRUE</code>) at the default threshold of 0.5 and report their times:</p>
 <div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">res_diffsales</span><span class="op">$</span><span class="va">is_anomaly</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -749,9 +660,8 @@ threshold of 0.5 and report their times:</p>
 <span><span class="co">#&gt;   133    16</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/time.html" class="external-link">time</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/diff.html" class="external-link">diff</a></span><span class="op">(</span><span class="va">BJsales</span><span class="op">)</span><span class="op">)</span><span class="op">[</span><span class="va">res_diffsales</span><span class="op">$</span><span class="va">is_anomaly</span><span class="op">]</span></span>
 <span><span class="co">#&gt;  [1]  17  22  25  28  31  40  47  49  69  88  90  91  93  94 106 117</span></span></code></pre></div>
-<p>The algorithm also works with <strong>multivariate data.</strong> For
-example, apply it to the differenced <code>BJsales</code> and
-<code>BJsales.lead</code> time series:</p>
+<p>The algorithm also works with <strong>multivariate data.</strong>
+For example, apply it to the differenced <code>BJsales</code> and <code>BJsales.lead</code> time series:</p>
 <div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/diff.html" class="external-link">diff</a></span><span class="op">(</span><span class="va">BJsales</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/diff.html" class="external-link">diff</a></span><span class="op">(</span><span class="va">BJsales.lead</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">res_diffsales2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/rare_iforest.html">rare_iforest</a></span><span class="op">(</span><span class="va">x</span>, ntrees <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span>
@@ -761,13 +671,12 @@ example, apply it to the differenced <code>BJsales</code> and
 <span><span class="co">#&gt;   134    15</span></span></code></pre></div>
 <p>See the help page <code><a href="../reference/rare_iforest.html">?rare_iforest</a></code> for other examples.</p>
 </div>
-<div class="section level3">
-<h3 id="dbscan-clustering">DBSCAN clustering<a class="anchor" aria-label="anchor" href="#dbscan-clustering"></a>
+<div class="section level3" number="4.2">
+<h3 id="dbscan-clustering">
+<span class="header-section-number">4.2</span> DBSCAN clustering<a class="anchor" aria-label="anchor" href="#dbscan-clustering"></a>
 </h3>
-<p>The DBSCAN clustering algorithm is adapted to label the noise cluster
-(observations not belonging to any cluster) as anomalies. It can be
-applied separately using the function <code><a href="../reference/rare_dbscan.html">rare_dbscan()</a></code>,
-similarly to the isolation forest example above:</p>
+<p>The DBSCAN clustering algorithm is adapted to label the noise cluster (observations not belonging to any cluster) as anomalies.
+It can be applied separately using the function <code><a href="../reference/rare_dbscan.html">rare_dbscan()</a></code>, similarly to the isolation forest example above:</p>
 <div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/SparseM/man/SparseM.ontology.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/diff.html" class="external-link">diff</a></span><span class="op">(</span><span class="va">BJsales</span><span class="op">)</span>, ncol <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">res_diffsales</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/rare_dbscan.html">rare_dbscan</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
@@ -778,8 +687,7 @@ similarly to the isolation forest example above:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/time.html" class="external-link">time</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/diff.html" class="external-link">diff</a></span><span class="op">(</span><span class="va">BJsales</span><span class="op">)</span><span class="op">)</span><span class="op">[</span><span class="va">res_diffsales</span><span class="op">$</span><span class="va">is_anomaly</span><span class="op">]</span></span>
 <span><span class="co">#&gt;  [1]   2   5   7  14  16  17  22  25  26  28  31  40  43  47  48  49  52  57  63  64  66  67  69  71</span></span>
 <span><span class="co">#&gt; [25]  75  78  82  84  86  88  89  90  91  93  94 102 106 111 115 117 118 120 122 124 143 145</span></span></code></pre></div>
-<p>For <strong>multivariate data</strong>, each variable is re-scaled
-automatically with the default setting <code>scale = TRUE</code>:</p>
+<p>For <strong>multivariate data</strong>, each variable is re-scaled automatically with the default setting <code>scale = TRUE</code>:</p>
 <div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/diff.html" class="external-link">diff</a></span><span class="op">(</span><span class="va">BJsales</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/diff.html" class="external-link">diff</a></span><span class="op">(</span><span class="va">BJsales.lead</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">res_diffsales2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/rare_dbscan.html">rare_dbscan</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
@@ -787,12 +695,9 @@ automatically with the default setting <code>scale = TRUE</code>:</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; FALSE  TRUE </span></span>
 <span><span class="co">#&gt;    12   137</span></span></code></pre></div>
-<p>Here, the automatically selected neighborhood radius <code>eps</code>
-is too small for the bivariate data, so most points are labeled as noise
-(anomalies). In such cases, set <code>eps</code> and <code>minPts</code>
-manually (see <code><a href="../reference/rare_dbscan.html">?rare_dbscan</a></code>) and inspect the clusters. The
-DBSCAN output includes the assigned clusters (Figure
-@ref(fig:dbscan)).</p>
+<p>Here, the automatically selected neighborhood radius <code>eps</code> is too small for the bivariate data, so most points are labeled as noise (anomalies).
+In such cases, set <code>eps</code> and <code>minPts</code> manually (see <code><a href="../reference/rare_dbscan.html">?rare_dbscan</a></code>) and inspect the clusters.
+The DBSCAN output includes the assigned clusters (Figure <a href="#fig:dbscan">13</a>).</p>
 <div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">x</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -801,72 +706,49 @@ DBSCAN output includes the assigned clusters (Figure
 <span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>size <span class="op">=</span> <span class="fl">2</span><span class="op">)</span> <span class="op">+</span></span>
 <span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>color <span class="op">=</span> <span class="st">"Cluster"</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
-<img src="rare-events_files/figure-html/dbscan-1.png" class="r-plt" alt="DBSCAN clustering results for differenced BJsales and BJsales.lead." width="90%"><p class="caption">
-DBSCAN clustering results for differenced BJsales and BJsales.lead.
+<span style="display:block;" id="fig:dbscan"></span>
+<img src="rare-events_files/figure-html/dbscan-1.png" alt="DBSCAN clustering results for differenced BJsales and BJsales.lead." width="90%"><p class="caption">
+Figure 13: DBSCAN clustering results for differenced BJsales and BJsales.lead.
 </p>
 </div>
-<p>The <code>eps</code> parameter of DBSCAN is selected with the Kneedle
-algorithm <span class="citation">(Satopaa et al. 2011)</span>,
-implemented in <code><a href="../reference/kneedle.html">kneedle()</a></code>; see
-<code><a href="../articles/getting-started.html">vignette("getting-started", package = "rarefun")</a></code> and
-<code><a href="../reference/rare_dbscan.html">?rare_dbscan</a></code> for details.</p>
+<p>The <code>eps</code> parameter of DBSCAN is selected with the Kneedle algorithm <span class="citation">(Satopaa et al. 2011)</span>, implemented in <code><a href="../reference/kneedle.html">kneedle()</a></code>; see <code><a href="../articles/getting-started.html">vignette("getting-started", package = "rarefun")</a></code> and <code><a href="../reference/rare_dbscan.html">?rare_dbscan</a></code> for details.</p>
 </div>
 </div>
-<div class="section level2">
-<h2 id="best-practices">Best practices<a class="anchor" aria-label="anchor" href="#best-practices"></a>
+<div class="section level2" number="5">
+<h2 id="best-practices">
+<span class="header-section-number">5</span> Best practices<a class="anchor" aria-label="anchor" href="#best-practices"></a>
 </h2>
 <ol style="list-style-type: decimal">
 <li>
-<strong>Data processing</strong>: check for missing values and
-consider transformations (for example, log of abundance) before applying
-anomaly detection.</li>
+<strong>Data processing</strong>: check for missing values and consider transformations (for example, log of abundance) before applying anomaly detection.</li>
 <li>
-<strong>Parameter tuning</strong>: results depend on the smoothing
-span, <code>threshold</code>, <code>minPts</code>, and
-<code>ntrees</code>. Use sensitivity analyses and domain knowledge to
-choose them.</li>
+<strong>Parameter tuning</strong>: results depend on the smoothing span, <code>threshold</code>, <code>minPts</code>, and <code>ntrees</code>. Use sensitivity analyses and domain knowledge to choose them.</li>
 <li>
-<strong>Validation</strong>: validate detected anomalies with domain
-expertise or additional data.</li>
+<strong>Validation</strong>: validate detected anomalies with domain expertise or additional data.</li>
 <li>
-<strong>Multiple methods</strong>: compare the isolation forest and
-DBSCAN results; events flagged by both are more robust.</li>
+<strong>Multiple methods</strong>: compare the isolation forest and DBSCAN results; events flagged by both are more robust.</li>
 <li>
-<strong>Short series</strong>: with few rare events, MCC estimates
-and their p-values are unstable; report the confusion matrix along with
-the MCC.</li>
+<strong>Short series</strong>: with few rare events, MCC estimates and their p-values are unstable; report the confusion matrix along with the MCC.</li>
 </ol>
 </div>
 <div class="section level2 unnumbered">
-<h2 class="unnumbered" id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
+<h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
 <div id="refs" class="references csl-bib-body hanging-indent">
 <div id="ref-Ester_etal_1996" class="csl-entry">
-Ester, M., H.-P. Kriegel, J. Sander, and X. Xu. 1996. <span>“A
-Density-Based Algorithm for Discovering Clusters in Large Spatial
-Databases with Noise.”</span> <em>Proceedings of the Second
-International Conference on Knowledge Discovery and Data Mining</em>,
-226–31.
+Ester, M., H.-P. Kriegel, J. Sander, and X. Xu. 1996. <span>“A Density-Based Algorithm for Discovering Clusters in Large Spatial Databases with Noise.”</span> <em>Proceedings of the Second International Conference on Knowledge Discovery and Data Mining</em>, 226–31.
 </div>
 <div id="ref-Hobday_etal_2016" class="csl-entry">
-Hobday, A. J., L. V. Alexander, S. E. Perkins, et al. 2016. <span>“A
-Hierarchical Approach to Defining Marine Heatwaves.”</span> <em>Progress
-in Oceanography</em> 141: 227–38. <a href="https://doi.org/10.1016/j.pocean.2015.12.014" class="external-link">https://doi.org/10.1016/j.pocean.2015.12.014</a>.
+Hobday, A. J., L. V. Alexander, S. E. Perkins, et al. 2016. <span>“A Hierarchical Approach to Defining Marine Heatwaves.”</span> <em>Progress in Oceanography</em> 141: 227–38. <a href="https://doi.org/10.1016/j.pocean.2015.12.014" class="external-link">https://doi.org/10.1016/j.pocean.2015.12.014</a>.
 </div>
 <div id="ref-Liu_etal_2008" class="csl-entry">
-Liu, F. T., K. M. Ting, and Z.-H. Zhou. 2008. <span>“Isolation
-Forest.”</span> <em>2008 Eighth IEEE International Conference on Data
-Mining</em>, 413–22. <a href="https://doi.org/10.1109/ICDM.2008.17" class="external-link">https://doi.org/10.1109/ICDM.2008.17</a>.
+Liu, F. T., K. M. Ting, and Z.-H. Zhou. 2008. <span>“Isolation Forest.”</span> <em>2008 Eighth IEEE International Conference on Data Mining</em>, 413–22. <a href="https://doi.org/10.1109/ICDM.2008.17" class="external-link">https://doi.org/10.1109/ICDM.2008.17</a>.
 </div>
 <div id="ref-Quinn_Deriso_1999" class="csl-entry">
-Quinn, T. J., and R. B. Deriso. 1999. <em>Quantitative Fish
-Dynamics</em>. Oxford University Press.
+Quinn, T. J., and R. B. Deriso. 1999. <em>Quantitative Fish Dynamics</em>. Oxford University Press.
 </div>
 <div id="ref-Satopaa_etal_2011" class="csl-entry">
-Satopaa, V., J. Albrecht, D. Irwin, and B. Raghavan. 2011.
-<span>“Finding a "Kneedle" in a Haystack: Detecting Knee Points in
-System Behavior.”</span> <em>Proceedings of the 2011 31st International
-Conference on Distributed Computing Systems Workshops</em>, 166–71. <a href="https://doi.org/10.1109/ICDCSW.2011.20" class="external-link">https://doi.org/10.1109/ICDCSW.2011.20</a>.
+Satopaa, V., J. Albrecht, D. Irwin, and B. Raghavan. 2011. <span>“Finding a "Kneedle" in a Haystack: Detecting Knee Points in System Behavior.”</span> <em>Proceedings of the 2011 31st International Conference on Distributed Computing Systems Workshops</em>, 166–71. <a href="https://doi.org/10.1109/ICDCSW.2011.20" class="external-link">https://doi.org/10.1109/ICDCSW.2011.20</a>.
 </div>
 </div>
 </div>

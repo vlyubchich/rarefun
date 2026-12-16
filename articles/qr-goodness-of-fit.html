@@ -53,8 +53,6 @@
 </nav><div class="container template-article">
 
 
-
-
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
 
@@ -67,31 +65,21 @@
 
     
     
-<div class="section level2">
-<h2 id="introduction">Introduction<a class="anchor" aria-label="anchor" href="#introduction"></a>
+<div class="section level2" number="1">
+<h2 id="introduction">
+<span class="header-section-number">1</span> Introduction<a class="anchor" aria-label="anchor" href="#introduction"></a>
 </h2>
-<p>Least-squares regression is evaluated with the mean squared error and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>R</mi><mn>2</mn></msup><annotation encoding="application/x-tex">R^2</annotation></semantics></math>,
-but these measures are not suitable for quantile regression, which
-minimizes a different loss. This vignette shows how to evaluate quantile
-regression models with three functions:</p>
+<p>Least-squares regression is evaluated with the mean squared error and <span class="math inline">\(R^2\)</span>, but these measures are not suitable for quantile regression, which minimizes a different loss.
+This vignette shows how to evaluate quantile regression models with three functions:</p>
 <ul>
 <li>
-<code><a href="../reference/pinball_loss.html">pinball_loss()</a></code> computes the mean pinball (check) loss
-for one quantile;</li>
+<code><a href="../reference/pinball_loss.html">pinball_loss()</a></code> computes the mean pinball (check) loss for one quantile;</li>
 <li>
-<code><a href="../reference/gof_qr.html">gof_qr()</a></code> computes the goodness-of-fit measures
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>R</mi><mn>1</mn></msup><annotation encoding="application/x-tex">R^1</annotation></semantics></math>
-and ATWE of <span class="citation">Haupt et al. (2011)</span> for
-several quantiles at once;</li>
+<code><a href="../reference/gof_qr.html">gof_qr()</a></code> computes the goodness-of-fit measures <span class="math inline">\(R^1\)</span> and ATWE of <span class="citation">Haupt et al. (2011)</span> for several quantiles at once;</li>
 <li>
-<code><a href="../reference/permutation_test_qr.html">permutation_test_qr()</a></code> tests whether a model has more
-skill than expected by chance, by permuting the response and refitting
-the model.</li>
+<code><a href="../reference/permutation_test_qr.html">permutation_test_qr()</a></code> tests whether a model has more skill than expected by chance, by permuting the response and refitting the model.</li>
 </ul>
-<p>The examples use fisheries data from the package <code>FSAdata</code>
-and models from the packages <code>quantreg</code> and
-<code>ranger</code>.</p>
+<p>The examples use fisheries data from the package <code>FSAdata</code> and models from the packages <code>quantreg</code> and <code>ranger</code>.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/vlyubchich/rarefun" class="external-link">rarefun</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://dplyr.tidyverse.org" class="external-link">dplyr</a></span><span class="op">)</span></span>
@@ -101,33 +89,16 @@ and models from the packages <code>quantreg</code> and
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://www.r-project.org" class="external-link">quantreg</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://imbs-hl.github.io/ranger/" class="external-link">ranger</a></span><span class="op">)</span></span></code></pre></div>
 </div>
-<div class="section level2">
-<h2 id="pinball-loss">Pinball loss<a class="anchor" aria-label="anchor" href="#pinball-loss"></a>
+<div class="section level2" number="2">
+<h2 id="pinball-loss">
+<span class="header-section-number">2</span> Pinball loss<a class="anchor" aria-label="anchor" href="#pinball-loss"></a>
 </h2>
-<p>For a quantile probability
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
-and residual
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mo>=</mo><mi>y</mi><mo>−</mo><mover><mi>y</mi><mo accent="true">̂</mo></mover></mrow><annotation encoding="application/x-tex">u = y - \hat{y}</annotation></semantics></math>,
-the check function <span class="citation">(Koenker and Bassett
-1978)</span> is
-<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ρ</mi><mi>τ</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>u</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mo stretchy="false" form="prefix">(</mo><mi>τ</mi><mo>−</mo><msub><mi>I</mi><mrow><mi>u</mi><mo>&lt;</mo><mn>0</mn></mrow></msub><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><mi>u</mi><mo>,</mo></mrow><annotation encoding="application/x-tex">\rho_\tau(u) = (\tau - I_{u&lt;0})\,u,</annotation></semantics></math>
-which equals
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mi>u</mi></mrow><annotation encoding="application/x-tex">\tau u</annotation></semantics></math>
-for
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mo>≥</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">u \ge 0</annotation></semantics></math>
-(under-prediction) and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>τ</mi><mo>−</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mi>u</mi></mrow><annotation encoding="application/x-tex">(\tau - 1)u</annotation></semantics></math>
-for
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mo>&lt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">u &lt; 0</annotation></semantics></math>
-(over-prediction). The pinball loss is the average of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ρ</mi><mi>τ</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>u</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\rho_\tau(u)</annotation></semantics></math>
-over observations. For
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mn>0.9</mn></mrow><annotation encoding="application/x-tex">\tau = 0.9</annotation></semantics></math>,
-under-predicting costs nine times more than over-predicting by the same
-amount, so the loss is minimized by the 0.9 quantile (Figure
-@ref(fig:checkfun)). For
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mn>0.5</mn></mrow><annotation encoding="application/x-tex">\tau = 0.5</annotation></semantics></math>,
-the loss is half the mean absolute error.</p>
+<p>For a quantile probability <span class="math inline">\(\tau\)</span> and residual <span class="math inline">\(u = y - \hat{y}\)</span>, the check function <span class="citation">(Koenker and Bassett 1978)</span> is
+<span class="math display">\[\rho_\tau(u) = (\tau - I_{u&lt;0})\,u,\]</span>
+which equals <span class="math inline">\(\tau u\)</span> for <span class="math inline">\(u \ge 0\)</span> (under-prediction) and <span class="math inline">\((\tau - 1)u\)</span> for <span class="math inline">\(u &lt; 0\)</span> (over-prediction).
+The pinball loss is the average of <span class="math inline">\(\rho_\tau(u)\)</span> over observations.
+For <span class="math inline">\(\tau = 0.9\)</span>, under-predicting costs nine times more than over-predicting by the same amount, so the loss is minimized by the 0.9 quantile (Figure <a href="#fig:checkfun">1</a>).
+For <span class="math inline">\(\tau = 0.5\)</span>, the loss is half the mean absolute error.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">check_df</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/expand.grid.html" class="external-link">expand.grid</a></span><span class="op">(</span>u <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="op">-</span><span class="fl">2</span>, <span class="fl">2</span>, by <span class="op">=</span> <span class="fl">0.05</span><span class="op">)</span>, tau <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.5</span>, <span class="fl">0.9</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>loss <span class="op">=</span> <span class="op">(</span><span class="va">tau</span> <span class="op">-</span> <span class="op">(</span><span class="va">u</span> <span class="op">&lt;</span> <span class="fl">0</span><span class="op">)</span><span class="op">)</span> <span class="op">*</span> <span class="va">u</span>,</span>
@@ -137,24 +108,19 @@ the loss is half the mean absolute error.</p>
 <span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Residual, u = y - prediction"</span>, y <span class="op">=</span> <span class="st">"Check loss"</span>, color <span class="op">=</span> <span class="st">"Quantile"</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
-<img src="qr-goodness-of-fit_files/figure-html/checkfun-1.png" class="r-plt" alt="The check function for three quantile probabilities." width="90%"><p class="caption">
-The check function for three quantile probabilities.
+<span style="display:block;" id="fig:checkfun"></span>
+<img src="qr-goodness-of-fit_files/figure-html/checkfun-1.png" alt="The check function for three quantile probabilities." width="90%"><p class="caption">
+Figure 1: The check function for three quantile probabilities.
 </p>
 </div>
-<p><code><a href="../reference/pinball_loss.html">pinball_loss()</a></code> takes observations, predictions (a vector
-of the same length or a single value that is recycled), and one
-<code>tau</code>:</p>
+<p><code><a href="../reference/pinball_loss.html">pinball_loss()</a></code> takes observations, predictions (a vector of the same length or a single value that is recycled), and one <code>tau</code>:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">3</span>, <span class="fl">4</span>, <span class="fl">10</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/pinball_loss.html">pinball_loss</a></span><span class="op">(</span>obs <span class="op">=</span> <span class="va">y</span>, pred <span class="op">=</span> <span class="fl">3</span>, tau <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 1.1</span></span>
 <span><span class="fu"><a href="../reference/pinball_loss.html">pinball_loss</a></span><span class="op">(</span>obs <span class="op">=</span> <span class="va">y</span>, pred <span class="op">=</span> <span class="fl">3</span>, tau <span class="op">=</span> <span class="fl">0.9</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 1.5</span></span></code></pre></div>
-<p>For a fixed set of observations, the constant prediction that
-minimizes the pinball loss is a sample
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>-quantile,
-which makes the pinball loss a natural score for quantile
-predictions:</p>
+<p>For a fixed set of observations, the constant prediction that minimizes the pinball loss is a sample <span class="math inline">\(\tau\)</span>-quantile, which makes the pinball loss a natural score for quantile predictions:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">candidates</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">12</span>, by <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span>
 <span><span class="va">loss_09</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">candidates</span>, <span class="kw">function</span><span class="op">(</span><span class="va">p</span><span class="op">)</span> <span class="fu"><a href="../reference/pinball_loss.html">pinball_loss</a></span><span class="op">(</span><span class="va">y</span>, <span class="va">p</span>, tau <span class="op">=</span> <span class="fl">0.9</span><span class="op">)</span><span class="op">)</span></span>
@@ -163,59 +129,32 @@ predictions:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/quantile.html" class="external-link">quantile</a></span><span class="op">(</span><span class="va">y</span>, <span class="fl">0.9</span>, type <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="co">#&gt; 90% </span></span>
 <span><span class="co">#&gt;  10</span></span></code></pre></div>
-<p>Here, the minimizer coincides with the sample quantile defined by the
-inverse of the empirical distribution function (<code>type = 1</code>);
-the default <code><a href="https://rdrr.io/r/stats/quantile.html" class="external-link">quantile()</a></code> method (<code>type = 7</code>)
-interpolates between observations and gives a different value for small
-samples. Missing values propagate unless <code>na.rm = TRUE</code>.
-Unlike <code><a href="../reference/gof_qr.html">gof_qr()</a></code>, <code><a href="../reference/pinball_loss.html">pinball_loss()</a></code> also accepts
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\tau = 0</annotation></semantics></math>
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\tau = 1</annotation></semantics></math>.</p>
+<p>Here, the minimizer coincides with the sample quantile defined by the inverse of the empirical distribution function (<code>type = 1</code>); the default <code><a href="https://rdrr.io/r/stats/quantile.html" class="external-link">quantile()</a></code> method (<code>type = 7</code>) interpolates between observations and gives a different value for small samples.
+Missing values propagate unless <code>na.rm = TRUE</code>.
+Unlike <code><a href="../reference/gof_qr.html">gof_qr()</a></code>, <code><a href="../reference/pinball_loss.html">pinball_loss()</a></code> also accepts <span class="math inline">\(\tau = 0\)</span> and <span class="math inline">\(\tau = 1\)</span>.</p>
 </div>
-<div class="section level2">
-<h2 id="goodness-of-fit-measures-r1-and-atwe">Goodness-of-fit measures: R1 and ATWE<a class="anchor" aria-label="anchor" href="#goodness-of-fit-measures-r1-and-atwe"></a>
+<div class="section level2" number="3">
+<h2 id="goodness-of-fit-measures-r1-and-atwe">
+<span class="header-section-number">3</span> Goodness-of-fit measures: R1 and ATWE<a class="anchor" aria-label="anchor" href="#goodness-of-fit-measures-r1-and-atwe"></a>
 </h2>
-<p><span class="citation">Haupt et al. (2011)</span> define two measures
-for a quantile
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>.
-The average
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>-weighted
-absolute error is the pinball loss of the model,
-<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">A</mi><mi mathvariant="normal">T</mi><mi mathvariant="normal">W</mi><mi mathvariant="normal">E</mi></mrow><mo stretchy="false" form="prefix">(</mo><mi>τ</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msup><mi>n</mi><mrow><mi>−</mi><mn>1</mn></mrow></msup><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><msub><mi>ρ</mi><mi>τ</mi></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>y</mi><mi>i</mi></msub><mo>−</mo><msub><mover><mi>y</mi><mo accent="true">̂</mo></mover><mi>i</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>τ</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">)</mo><mo>,</mo></mrow><annotation encoding="application/x-tex">\mathrm{ATWE}(\tau) = n^{-1} \sum_{i=1}^n \rho_\tau(y_i - \hat{y}_i(\tau)),</annotation></semantics></math>
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>R</mi><mn>1</mn></msup><annotation encoding="application/x-tex">R^1</annotation></semantics></math>
-compares it with the loss of a baseline model that predicts the observed
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>-quantile
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>y</mi><mi>τ</mi></msub><annotation encoding="application/x-tex">y_\tau</annotation></semantics></math>
-for every observation:
-<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>1</mn></msup><mo stretchy="false" form="prefix">(</mo><mi>τ</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>1</mn><mo>−</mo><mfrac><mrow><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><msub><mi>ρ</mi><mi>τ</mi></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>y</mi><mi>i</mi></msub><mo>−</mo><msub><mover><mi>y</mi><mo accent="true">̂</mo></mover><mi>i</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>τ</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">)</mo></mrow><mrow><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><msub><mi>ρ</mi><mi>τ</mi></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>y</mi><mi>i</mi></msub><mo>−</mo><msub><mi>y</mi><mi>τ</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">R^1(\tau) = 1 - \frac{\sum_{i=1}^n \rho_\tau(y_i - \hat{y}_i(\tau))}{\sum_{i=1}^n \rho_\tau(y_i - y_\tau)}.</annotation></semantics></math>
-Following the result above, <code><a href="../reference/gof_qr.html">gof_qr()</a></code> uses the type 1 sample
-quantile for
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>y</mi><mi>τ</mi></msub><annotation encoding="application/x-tex">y_\tau</annotation></semantics></math>,
-so the baseline is the best constant prediction.
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>R</mi><mn>1</mn></msup><annotation encoding="application/x-tex">R^1</annotation></semantics></math>
-is an analogue of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>R</mi><mn>2</mn></msup><annotation encoding="application/x-tex">R^2</annotation></semantics></math>:
-it equals 0 when the model is no better than the constant quantile, and
-1 for perfect predictions. In sample, quantile regression with an
-intercept cannot do worse than the best constant, so
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>1</mn></msup><mo>≥</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">R^1 \ge 0</annotation></semantics></math>.
-It can be negative out of sample, when the model predicts worse than the
-constant quantile. Lower ATWE and higher
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>R</mi><mn>1</mn></msup><annotation encoding="application/x-tex">R^1</annotation></semantics></math>
-are better. ATWE is in the units of the response, while
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>R</mi><mn>1</mn></msup><annotation encoding="application/x-tex">R^1</annotation></semantics></math>
-is unitless.</p>
-<div class="section level3">
-<h3 id="example-length-weight-relationships-of-lake-fish">Example: length-weight relationships of lake fish<a class="anchor" aria-label="anchor" href="#example-length-weight-relationships-of-lake-fish"></a>
+<p><span class="citation">Haupt et al. (2011)</span> define two measures for a quantile <span class="math inline">\(\tau\)</span>.
+The average <span class="math inline">\(\tau\)</span>-weighted absolute error is the pinball loss of the model,
+<span class="math display">\[\mathrm{ATWE}(\tau) = n^{-1} \sum_{i=1}^n \rho_\tau(y_i - \hat{y}_i(\tau)),\]</span>
+and <span class="math inline">\(R^1\)</span> compares it with the loss of a baseline model that predicts the observed <span class="math inline">\(\tau\)</span>-quantile <span class="math inline">\(y_\tau\)</span> for every observation:
+<span class="math display">\[R^1(\tau) = 1 - \frac{\sum_{i=1}^n \rho_\tau(y_i - \hat{y}_i(\tau))}{\sum_{i=1}^n \rho_\tau(y_i - y_\tau)}.\]</span>
+Following the result above, <code><a href="../reference/gof_qr.html">gof_qr()</a></code> uses the type 1 sample quantile for <span class="math inline">\(y_\tau\)</span>, so the baseline is the best constant prediction.
+<span class="math inline">\(R^1\)</span> is an analogue of <span class="math inline">\(R^2\)</span>: it equals 0 when the model is no better than the constant quantile, and 1 for perfect predictions.
+In sample, quantile regression with an intercept cannot do worse than the best constant, so <span class="math inline">\(R^1 \ge 0\)</span>.
+It can be negative out of sample, when the model predicts worse than the constant quantile.
+Lower ATWE and higher <span class="math inline">\(R^1\)</span> are better.
+ATWE is in the units of the response, while <span class="math inline">\(R^1\)</span> is unitless.</p>
+<div class="section level3" number="3.1">
+<h3 id="example-length-weight-relationships-of-lake-fish">
+<span class="header-section-number">3.1</span> Example: length-weight relationships of lake fish<a class="anchor" aria-label="anchor" href="#example-length-weight-relationships-of-lake-fish"></a>
 </h3>
-<p>The dataset <code>InchLake2</code> from <code>FSAdata</code> contains
-total lengths (inches) and weights (grams) of fish caught in Inch Lake,
-Wisconsin, in 2007 and 2008. We keep species with at least 25 fish and
-model log weight as a function of log length and species, the usual
-allometric length-weight model. The upper and lower quantiles of weight
-at a given length describe fish in better and worse condition.</p>
+<p>The dataset <code>InchLake2</code> from <code>FSAdata</code> contains total lengths (inches) and weights (grams) of fish caught in Inch Lake, Wisconsin, in 2007 and 2008.
+We keep species with at least 25 fish and model log weight as a function of log length and species, the usual allometric length-weight model.
+The upper and lower quantiles of weight at a given length describe fish in better and worse condition.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">InchLake2</span>, package <span class="op">=</span> <span class="st">"FSAdata"</span><span class="op">)</span></span>
 <span><span class="va">fish</span> <span class="op">&lt;-</span> <span class="va">InchLake2</span> <span class="op">|&gt;</span></span>
@@ -232,22 +171,19 @@ at a given length describe fish in better and worse condition.</p>
 <span><span class="co">#&gt;               25              210               98               32               90 </span></span>
 <span><span class="co">#&gt;     Yellow Perch </span></span>
 <span><span class="co">#&gt;               38</span></span></code></pre></div>
-<p>Small fish show more scatter on the log scale, partly because lengths
-and weights are recorded to 0.1 units (Figure @ref(fig:fishdata)). One
-Bluntnose Minnow recorded at 0.4 inches and 2.2 g is implausibly heavy
-for its length; we keep it because quantile regression is robust to
-outlying responses, but in a real analysis it should be checked.</p>
+<p>Small fish show more scatter on the log scale, partly because lengths and weights are recorded to 0.1 units (Figure <a href="#fig:fishdata">2</a>).
+One Bluntnose Minnow recorded at 0.4 inches and 2.2 g is implausibly heavy for its length; we keep it because quantile regression is robust to outlying responses, but in a real analysis it should be checked.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">fish</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">logL</span>, <span class="va">logW</span>, color <span class="op">=</span> <span class="va">species</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>alpha <span class="op">=</span> <span class="fl">0.6</span><span class="op">)</span> <span class="op">+</span></span>
 <span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"log(length, inches)"</span>, y <span class="op">=</span> <span class="st">"log(weight, g)"</span>, color <span class="op">=</span> <span class="st">"Species"</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
-<img src="qr-goodness-of-fit_files/figure-html/fishdata-1.png" class="r-plt" alt="Length-weight data of fish from Inch Lake, Wisconsin, on the log scale." width="90%"><p class="caption">
-Length-weight data of fish from Inch Lake, Wisconsin, on the log scale.
+<span style="display:block;" id="fig:fishdata"></span>
+<img src="qr-goodness-of-fit_files/figure-html/fishdata-1.png" alt="Length-weight data of fish from Inch Lake, Wisconsin, on the log scale." width="90%"><p class="caption">
+Figure 2: Length-weight data of fish from Inch Lake, Wisconsin, on the log scale.
 </p>
 </div>
-<p>Split the data into training (70%) and testing (30%) sets within each
-species, so that all species are represented in both sets:</p>
+<p>Split the data into training (70%) and testing (30%) sets within each species, so that all species are represented in both sets:</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span>
 <span><span class="va">test_idx</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/split.html" class="external-link">split</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">fish</span><span class="op">)</span><span class="op">)</span>, <span class="va">fish</span><span class="op">$</span><span class="va">species</span><span class="op">)</span>,</span>
@@ -257,22 +193,16 @@ species, so that all species are represented in both sets:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>train <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">train</span><span class="op">)</span>, test <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">test</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; train  test </span></span>
 <span><span class="co">#&gt;   345   148</span></span></code></pre></div>
-<p>Fit three models on the training set for
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>∈</mo><mo stretchy="false" form="prefix">{</mo><mn>0.1</mn><mo>,</mo><mn>0.5</mn><mo>,</mo><mn>0.9</mn><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\tau \in \{0.1, 0.5, 0.9\}</annotation></semantics></math>:
-linear quantile regression with a common slope, linear quantile
-regression with species-specific slopes, and a quantile random forest.
-The interaction model may print a warning that the solution may be
-nonunique, which is common for linear programming solutions of quantile
-regression and does not affect predictions here.</p>
+<p>Fit three models on the training set for <span class="math inline">\(\tau \in \{0.1, 0.5, 0.9\}\)</span>: linear quantile regression with a common slope, linear quantile regression with species-specific slopes, and a quantile random forest.
+The interaction model may print a warning that the solution may be nonunique, which is common for linear programming solutions of quantile regression and does not affect predictions here.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">taus</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.5</span>, <span class="fl">0.9</span><span class="op">)</span></span>
 <span><span class="va">m_rq</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/quantreg/man/rq.html" class="external-link">rq</a></span><span class="op">(</span><span class="va">logW</span> <span class="op">~</span> <span class="va">logL</span> <span class="op">+</span> <span class="va">species</span>, data <span class="op">=</span> <span class="va">train</span>, tau <span class="op">=</span> <span class="va">taus</span><span class="op">)</span></span>
 <span><span class="va">m_rq_int</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/quantreg/man/rq.html" class="external-link">rq</a></span><span class="op">(</span><span class="va">logW</span> <span class="op">~</span> <span class="va">logL</span> <span class="op">*</span> <span class="va">species</span>, data <span class="op">=</span> <span class="va">train</span>, tau <span class="op">=</span> <span class="va">taus</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">m_qrf</span> <span class="op">&lt;-</span> <span class="fu"><a href="http://imbs-hl.github.io/ranger/reference/ranger.html" class="external-link">ranger</a></span><span class="op">(</span><span class="va">logW</span> <span class="op">~</span> <span class="va">logL</span> <span class="op">+</span> <span class="va">species</span>, data <span class="op">=</span> <span class="va">train</span>, quantreg <span class="op">=</span> <span class="cn">TRUE</span>, num.trees <span class="op">=</span> <span class="fl">500</span><span class="op">)</span></span></code></pre></div>
-<p>Predict the quantiles on the testing set. Predictions from
-<code><a href="https://rdrr.io/pkg/quantreg/man/rq.html" class="external-link">rq()</a></code> and <code><a href="http://imbs-hl.github.io/ranger/reference/ranger.html" class="external-link">ranger()</a></code> have column names that
-contain the quantile probabilities:</p>
+<p>Predict the quantiles on the testing set.
+Predictions from <code><a href="https://rdrr.io/pkg/quantreg/man/rq.html" class="external-link">rq()</a></code> and <code><a href="http://imbs-hl.github.io/ranger/reference/ranger.html" class="external-link">ranger()</a></code> have column names that contain the quantile probabilities:</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pred_rq</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">m_rq</span>, newdata <span class="op">=</span> <span class="va">test</span><span class="op">)</span></span>
 <span><span class="va">pred_rq_int</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">m_rq_int</span>, newdata <span class="op">=</span> <span class="va">test</span><span class="op">)</span></span>
@@ -281,22 +211,18 @@ contain the quantile probabilities:</p>
 <span><span class="co">#&gt; [1] "tau= 0.1" "tau= 0.5" "tau= 0.9"</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">pred_qrf</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "quantile= 0.1" "quantile= 0.5" "quantile= 0.9"</span></span></code></pre></div>
-<p>Therefore, <code><a href="../reference/gof_qr.html">gof_qr()</a></code> can infer <code>tau</code> from the
-column names, so the argument can be omitted:</p>
+<p>Therefore, <code><a href="../reference/gof_qr.html">gof_qr()</a></code> can infer <code>tau</code> from the column names, so the argument can be omitted:</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/gof_qr.html">gof_qr</a></span><span class="op">(</span><span class="va">test</span><span class="op">$</span><span class="va">logW</span>, <span class="va">pred_rq</span><span class="op">)</span></span>
 <span><span class="co">#&gt;      quantile= 0.1 quantile= 0.5 quantile= 0.9</span></span>
 <span><span class="co">#&gt; R1      0.86597092    0.90934048    0.84597909</span></span>
 <span><span class="co">#&gt; ATWE    0.04717617    0.09342834    0.04727178</span></span></code></pre></div>
-<p>For predictions from other sources, supply <code>tau</code>
-explicitly (for example,
-<code>gof_qr(obs, pred, tau = c(0.1, 0.5, 0.9))</code>). The ATWE values
-equal the pinball loss computed for each column separately:</p>
+<p>For predictions from other sources, supply <code>tau</code> explicitly (for example, <code>gof_qr(obs, pred, tau = c(0.1, 0.5, 0.9))</code>).
+The ATWE values equal the pinball loss computed for each column separately:</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">taus</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">j</span><span class="op">)</span> <span class="fu"><a href="../reference/pinball_loss.html">pinball_loss</a></span><span class="op">(</span><span class="va">test</span><span class="op">$</span><span class="va">logW</span>, <span class="va">pred_rq</span><span class="op">[</span>, <span class="va">j</span><span class="op">]</span>, <span class="va">taus</span><span class="op">[</span><span class="va">j</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 0.04717617 0.09342834 0.04727178</span></span></code></pre></div>
-<p>Compare the three models on the testing set (Figure
-@ref(fig:gofcompare)).</p>
+<p>Compare the three models on the testing set (Figure <a href="#fig:gofcompare">3</a>).</p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">gof_all</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"Linear QR"</span> <span class="op">=</span> <span class="va">pred_rq</span>,</span>
 <span>                <span class="st">"Linear QR, species slopes"</span> <span class="op">=</span> <span class="va">pred_rq_int</span>,</span>
@@ -316,9 +242,9 @@ equal the pinball loss computed for each column separately:</p>
 <span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span><span class="va">measure</span>, scales <span class="op">=</span> <span class="st">"free_y"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Quantile"</span>, y <span class="op">=</span> <span class="cn">NULL</span>, color <span class="op">=</span> <span class="st">"Model"</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
-<img src="qr-goodness-of-fit_files/figure-html/gofcompare-1.png" class="r-plt" alt="Out-of-sample goodness of fit of three quantile regression models for fish weight. Higher R1 and lower ATWE are better." width="90%"><p class="caption">
-Out-of-sample goodness of fit of three quantile regression models for
-fish weight. Higher R1 and lower ATWE are better.
+<span style="display:block;" id="fig:gofcompare"></span>
+<img src="qr-goodness-of-fit_files/figure-html/gofcompare-1.png" alt="Out-of-sample goodness of fit of three quantile regression models for fish weight. Higher R1 and lower ATWE are better." width="90%"><p class="caption">
+Figure 3: Out-of-sample goodness of fit of three quantile regression models for fish weight. Higher R1 and lower ATWE are better.
 </p>
 </div>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
@@ -337,68 +263,37 @@ fish weight. Higher R1 and lower ATWE are better.
 <span><span class="co">#&gt;      quantile= 0.1 quantile= 0.5 quantile= 0.9</span></span>
 <span><span class="co">#&gt; R1           0.804         0.882         0.761</span></span>
 <span><span class="co">#&gt; ATWE         0.069         0.121         0.073</span></span></code></pre></div>
-<p>The linear models have higher
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>R</mi><mn>1</mn></msup><annotation encoding="application/x-tex">R^1</annotation></semantics></math>
-and lower ATWE than the quantile random forest at all three quantiles,
-and allowing species-specific slopes changes the results little. This is
-expected: the allometric length-weight relationship is close to linear
-on the log scale, which the linear models capture with few parameters,
-whereas the forest approximates it with steps. The more flexible model
-is not always better, which is why out-of-sample comparisons are
-useful.</p>
-<p>Note that out of sample, the denominator of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>R</mi><mn>1</mn></msup><annotation encoding="application/x-tex">R^1</annotation></semantics></math>
-uses the quantile of the <em>testing</em> data, so
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>R</mi><mn>1</mn></msup><annotation encoding="application/x-tex">R^1</annotation></semantics></math>
-measures improvement over a constant prediction that has access to the
-test-set quantile.</p>
+<p>The linear models have higher <span class="math inline">\(R^1\)</span> and lower ATWE than the quantile random forest at all three quantiles, and allowing species-specific slopes changes the results little.
+This is expected: the allometric length-weight relationship is close to linear on the log scale, which the linear models capture with few parameters, whereas the forest approximates it with steps.
+The more flexible model is not always better, which is why out-of-sample comparisons are useful.</p>
+<p>Note that out of sample, the denominator of <span class="math inline">\(R^1\)</span> uses the quantile of the <em>testing</em> data, so <span class="math inline">\(R^1\)</span> measures improvement over a constant prediction that has access to the test-set quantile.</p>
 </div>
 </div>
-<div class="section level2">
-<h2 id="permutation-tests">Permutation tests<a class="anchor" aria-label="anchor" href="#permutation-tests"></a>
+<div class="section level2" number="4">
+<h2 id="permutation-tests">
+<span class="header-section-number">4</span> Permutation tests<a class="anchor" aria-label="anchor" href="#permutation-tests"></a>
 </h2>
-<p>Goodness-of-fit measures computed on the data used for fitting are
-optimistic, and with small samples, even a model with no real predictive
-skill can achieve a positive
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>R</mi><mn>1</mn></msup><annotation encoding="application/x-tex">R^1</annotation></semantics></math>.
-<code><a href="../reference/permutation_test_qr.html">permutation_test_qr()</a></code> assesses whether the observed fit is
-better than expected under the null hypothesis that the response is
-unrelated to the predictors:</p>
+<p>Goodness-of-fit measures computed on the data used for fitting are optimistic, and with small samples, even a model with no real predictive skill can achieve a positive <span class="math inline">\(R^1\)</span>.
+<code><a href="../reference/permutation_test_qr.html">permutation_test_qr()</a></code> assesses whether the observed fit is better than expected under the null hypothesis that the response is unrelated to the predictors:</p>
 <ol style="list-style-type: decimal">
-<li>compute
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>R</mi><mn>1</mn></msup><annotation encoding="application/x-tex">R^1</annotation></semantics></math>
-and the pinball loss for the model fitted to the observed data;</li>
-<li>permute the response (globally or within groups), refit the model to
-the permuted data, and compute the statistics on the same permuted
-data;</li>
-<li>repeat <code>MC</code> times and compute Monte Carlo p-values: the
-proportion of permutations with
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>R</mi><mn>1</mn></msup><annotation encoding="application/x-tex">R^1</annotation></semantics></math>
-at least as large as observed (upper tail) and with pinball loss at
-least as small as observed (lower tail), using the plus-one
-correction.</li>
+<li>compute <span class="math inline">\(R^1\)</span> and the pinball loss for the model fitted to the observed data;</li>
+<li>permute the response (globally or within groups), refit the model to the permuted data, and compute the statistics on the same permuted data;</li>
+<li>repeat <code>MC</code> times and compute Monte Carlo p-values: the proportion of permutations with <span class="math inline">\(R^1\)</span> at least as large as observed (upper tail) and with pinball loss at least as small as observed (lower tail), using the plus-one correction.</li>
 </ol>
-<p>Because the model is refitted for each permutation, both the observed
-and permuted statistics include the same in-sample optimism, so the
-comparison is fair. The user supplies two functions:</p>
+<p>Because the model is refitted for each permutation, both the observed and permuted statistics include the same in-sample optimism, so the comparison is fair.
+The user supplies two functions:</p>
 <ul>
 <li>
 <code>fit_fn(data)</code> returns a fitted model;</li>
 <li>
-<code>predict_fn(model, data, tau)</code> returns a matrix of
-predictions with one column per quantile in <code>tau</code>.</li>
+<code>predict_fn(model, data, tau)</code> returns a matrix of predictions with one column per quantile in <code>tau</code>.</li>
 </ul>
-<div class="section level3">
-<h3 id="example-does-sst-explain-salmon-productivity">Example: does SST explain salmon productivity?<a class="anchor" aria-label="anchor" href="#example-does-sst-explain-salmon-productivity"></a>
+<div class="section level3" number="4.1">
+<h3 id="example-does-sst-explain-salmon-productivity">
+<span class="header-section-number">4.1</span> Example: does SST explain salmon productivity?<a class="anchor" aria-label="anchor" href="#example-does-sst-explain-salmon-productivity"></a>
 </h3>
-<p>We return to the pink salmon data used in
-<code><a href="../articles/qr-interpretation.html">vignette("qr-interpretation", package = "rarefun")</a></code>: 30
-brood years of escapement and returns, with sea surface temperature
-(SST) off Sitka, Alaska <span class="citation">(Quinn and Deriso
-1999)</span>. The response is the log of returns per spawner,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>R</mi><mi>/</mi><mi>S</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\log(R/S)</annotation></semantics></math>,
-and the predictors are escapement (millions of fish) and SST, following
-a Ricker model with an environmental covariate <span class="citation">(Ricker 1954)</span>.</p>
+<p>We return to the pink salmon data used in <code><a href="../articles/qr-interpretation.html">vignette("qr-interpretation", package = "rarefun")</a></code>: 30 brood years of escapement and returns, with sea surface temperature (SST) off Sitka, Alaska <span class="citation">(Quinn and Deriso 1999)</span>.
+The response is the log of returns per spawner, <span class="math inline">\(\log(R/S)\)</span>, and the predictors are escapement (millions of fish) and SST, following a Ricker model with an environmental covariate <span class="citation">(Ricker 1954)</span>.</p>
 <div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">PSalmonAK</span>, package <span class="op">=</span> <span class="st">"FSAdata"</span><span class="op">)</span></span>
 <span><span class="va">salmon</span> <span class="op">&lt;-</span> <span class="va">PSalmonAK</span> <span class="op">|&gt;</span></span>
@@ -409,10 +304,8 @@ a Ricker model with an environmental covariate <span class="citation">(Ricker 19
 <span></span>
 <span><span class="va">fit_ricker</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">data</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/pkg/quantreg/man/rq.html" class="external-link">rq</a></span><span class="op">(</span><span class="va">logRS</span> <span class="op">~</span> <span class="va">S</span> <span class="op">+</span> <span class="va">SST</span>, data <span class="op">=</span> <span class="va">data</span>, tau <span class="op">=</span> <span class="va">taus</span><span class="op">)</span></span>
 <span><span class="va">predict_rq</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">model</span>, <span class="va">data</span>, <span class="va">tau</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">model</span>, newdata <span class="op">=</span> <span class="va">data</span><span class="op">)</span></span></code></pre></div>
-<p>Run the permutation test with 999 permutations; the <code>seed</code>
-argument makes the result reproducible without changing the random
-number state of the session. When <code>model</code> is not supplied,
-the observed model is fitted with <code>fit_fn(data)</code>.</p>
+<p>Run the permutation test with 999 permutations; the <code>seed</code> argument makes the result reproducible without changing the random number state of the session.
+When <code>model</code> is not supplied, the observed model is fitted with <code>fit_fn(data)</code>.</p>
 <div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pt_ricker</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/permutation_test_qr.html">permutation_test_qr</a></span><span class="op">(</span></span>
 <span>    data <span class="op">=</span> <span class="va">salmon</span>,</span>
@@ -436,35 +329,18 @@ the observed model is fitted with <code>fit_fn(data)</code>.</p>
 <span><span class="co">#&gt;  0.9      0.1968      0.020               0.07377                0.020</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; P-values are not adjusted for multiple quantiles.</span></span></code></pre></div>
-<p>The printed summary is also available as a data frame with
-<code>summary(pt_ricker)</code>, and the full permutation distributions
-are stored in <code>pt_ricker$permutation_R1</code> and
-<code>pt_ricker$permutation_pinball_loss</code>.</p>
-<p>The observed in-sample
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>R</mi><mn>1</mn></msup><annotation encoding="application/x-tex">R^1</annotation></semantics></math>
-values are modest, but larger than in most permutations, giving small
-p-values at each quantile. Note that the p-values for
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>R</mi><mn>1</mn></msup><annotation encoding="application/x-tex">R^1</annotation></semantics></math>
-and for the pinball loss are identical. Permuting the response does not
-change its empirical quantiles, so the baseline loss in the denominator
-of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>R</mi><mn>1</mn></msup><annotation encoding="application/x-tex">R^1</annotation></semantics></math>
-is the same for all permutations, and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>R</mi><mn>1</mn></msup><annotation encoding="application/x-tex">R^1</annotation></semantics></math>
-is a decreasing function of the pinball loss. The two statistics
-therefore order the permutations identically; both are reported because
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>R</mi><mn>1</mn></msup><annotation encoding="application/x-tex">R^1</annotation></semantics></math>
-is easier to interpret, while the pinball loss is in the units of the
-response.</p>
-<p>The <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> method shows the permutation distributions
-with the observed values (Figure @ref(fig:permdist)); use
-<code>which = "pinball_loss"</code> for the loss.</p>
+<p>The printed summary is also available as a data frame with <code>summary(pt_ricker)</code>, and the full permutation distributions are stored in <code>pt_ricker$permutation_R1</code> and <code>pt_ricker$permutation_pinball_loss</code>.</p>
+<p>The observed in-sample <span class="math inline">\(R^1\)</span> values are modest, but larger than in most permutations, giving small p-values at each quantile.
+Note that the p-values for <span class="math inline">\(R^1\)</span> and for the pinball loss are identical.
+Permuting the response does not change its empirical quantiles, so the baseline loss in the denominator of <span class="math inline">\(R^1\)</span> is the same for all permutations, and <span class="math inline">\(R^1\)</span> is a decreasing function of the pinball loss.
+The two statistics therefore order the permutations identically; both are reported because <span class="math inline">\(R^1\)</span> is easier to interpret, while the pinball loss is in the units of the response.</p>
+<p>The <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> method shows the permutation distributions with the observed values (Figure <a href="#fig:permdist">4</a>); use <code>which = "pinball_loss"</code> for the loss.</p>
 <div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">pt_ricker</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
-<img src="qr-goodness-of-fit_files/figure-html/permdist-1.png" class="r-plt" alt="Permutation distributions of R1 for the Ricker model with SST (999 permutations). Vertical lines mark the observed values." width="90%"><p class="caption">
-Permutation distributions of R1 for the Ricker model with SST (999
-permutations). Vertical lines mark the observed values.
+<span style="display:block;" id="fig:permdist"></span>
+<img src="qr-goodness-of-fit_files/figure-html/permdist-1.png" alt="Permutation distributions of R1 for the Ricker model with SST (999 permutations). Vertical lines mark the observed values." width="90%"><p class="caption">
+Figure 4: Permutation distributions of R1 for the Ricker model with SST (999 permutations). Vertical lines mark the observed values.
 </p>
 </div>
 <p>Compare with a model that uses escapement only:</p>
@@ -484,23 +360,17 @@ permutations). Vertical lines mark the observed values.
 <span><span class="co">#&gt; 1 0.1  0.02238208      0.562            0.09737445                0.562</span></span>
 <span><span class="co">#&gt; 2 0.5  0.06599443      0.098            0.23103836                0.098</span></span>
 <span><span class="co">#&gt; 3 0.9  0.00132849      0.948            0.09172984                0.948</span></span></code></pre></div>
-<p>The escapement-only model shows little evidence of skill beyond what
-is expected by chance (the smallest p-value, at the median, is about
-0.1), so the skill of the full model comes mainly from SST. Keep in mind
-that the test assesses the whole model against a model with no
-predictors, separately for each quantile, and the p-values are not
-adjusted for testing several quantiles. With 30 years of data, these
-results are suggestive rather than definitive.</p>
+<p>The escapement-only model shows little evidence of skill beyond what is expected by chance (the smallest p-value, at the median, is about 0.1), so the skill of the full model comes mainly from SST.
+Keep in mind that the test assesses the whole model against a model with no predictors, separately for each quantile, and the p-values are not adjusted for testing several quantiles.
+With 30 years of data, these results are suggestive rather than definitive.</p>
 </div>
-<div class="section level3">
-<h3 id="example-permutations-within-groups">Example: permutations within groups<a class="anchor" aria-label="anchor" href="#example-permutations-within-groups"></a>
+<div class="section level3" number="4.2">
+<h3 id="example-permutations-within-groups">
+<span class="header-section-number">4.2</span> Example: permutations within groups<a class="anchor" aria-label="anchor" href="#example-permutations-within-groups"></a>
 </h3>
-<p>When some structure in the data should be preserved under the null
-hypothesis, permute the response within groups using
-<code>group_col</code>. In the fish data, species differ greatly in
-size, so weight is associated with species regardless of length.
-Permuting weights within species keeps these species differences and
-tests whether length explains weight beyond species.</p>
+<p>When some structure in the data should be preserved under the null hypothesis, permute the response within groups using <code>group_col</code>.
+In the fish data, species differ greatly in size, so weight is associated with species regardless of length.
+Permuting weights within species keeps these species differences and tests whether length explains weight beyond species.</p>
 <div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_lw</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">data</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/pkg/quantreg/man/rq.html" class="external-link">rq</a></span><span class="op">(</span><span class="va">logW</span> <span class="op">~</span> <span class="va">logL</span> <span class="op">+</span> <span class="va">species</span>, data <span class="op">=</span> <span class="va">data</span>, tau <span class="op">=</span> <span class="va">taus</span><span class="op">)</span></span>
 <span><span class="va">pt_lw</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/permutation_test_qr.html">permutation_test_qr</a></span><span class="op">(</span></span>
@@ -530,35 +400,17 @@ tests whether length explains weight beyond species.</p>
 <span><span class="co">#&gt;      quantile= 0.1 quantile= 0.5 quantile= 0.9</span></span>
 <span><span class="co">#&gt; [1,]     0.2883141     0.5456407     0.5319592</span></span>
 <span><span class="co">#&gt; [2,]     0.2998462     0.5501030     0.5379678</span></span></code></pre></div>
-<p>Even with the response permuted within species, the refitted models
-reach
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>R</mi><mn>1</mn></msup><annotation encoding="application/x-tex">R^1</annotation></semantics></math>
-values well above zero because species alone explains much of the
-variation in weight. A global permutation would destroy the species
-effect as well and would compare the observed model with an
-unrealistically weak null. None of the 199 permutations reached the
-observed
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>R</mi><mn>1</mn></msup><annotation encoding="application/x-tex">R^1</annotation></semantics></math>,
-so the p-values equal the smallest possible value,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mo stretchy="false" form="prefix">(</mo><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">C</mi></mrow><mo>+</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>0.005</mn></mrow><annotation encoding="application/x-tex">1/(\mathrm{MC} + 1) = 0.005</annotation></semantics></math>;
-increase <code>MC</code> for finer resolution.</p>
+<p>Even with the response permuted within species, the refitted models reach <span class="math inline">\(R^1\)</span> values well above zero because species alone explains much of the variation in weight.
+A global permutation would destroy the species effect as well and would compare the observed model with an unrealistically weak null.
+None of the 199 permutations reached the observed <span class="math inline">\(R^1\)</span>, so the p-values equal the smallest possible value, <span class="math inline">\(1/(\mathrm{MC} + 1) = 0.005\)</span>; increase <code>MC</code> for finer resolution.</p>
 </div>
-<div class="section level3">
-<h3 id="computational-notes">Computational notes<a class="anchor" aria-label="anchor" href="#computational-notes"></a>
+<div class="section level3" number="4.3">
+<h3 id="computational-notes">
+<span class="header-section-number">4.3</span> Computational notes<a class="anchor" aria-label="anchor" href="#computational-notes"></a>
 </h3>
 <ul>
-<li>Each permutation refits the model, so the computing time is about
-<code>MC</code> times the time to fit and predict once. Linear quantile
-regression is fast; for quantile random forests, use fewer trees, a
-smaller <code>MC</code>, or parallel computing.</li>
-<li>With <code>parallel = TRUE</code>, the permutations are distributed
-with the package <code>future.apply</code> according to the backend set
-by <code><a href="https://future.futureverse.org/reference/plan.html" class="external-link">future::plan()</a></code>. Each permutation uses its own
-random-number stream derived from <code>seed</code>, so the results are
-identical to the sequential run. Inside <code>fit_fn</code> and
-<code>predict_fn</code>, refer to functions from other packages as
-<code>pkg::fun</code>, and use a single thread for multithreaded models
-to avoid oversubscribing cores:</li>
+<li>Each permutation refits the model, so the computing time is about <code>MC</code> times the time to fit and predict once. Linear quantile regression is fast; for quantile random forests, use fewer trees, a smaller <code>MC</code>, or parallel computing.</li>
+<li>With <code>parallel = TRUE</code>, the permutations are distributed with the package <code>future.apply</code> according to the backend set by <code><a href="https://future.futureverse.org/reference/plan.html" class="external-link">future::plan()</a></code>. Each permutation uses its own random-number stream derived from <code>seed</code>, so the results are identical to the sequential run. Inside <code>fit_fn</code> and <code>predict_fn</code>, refer to functions from other packages as <code>pkg::fun</code>, and use a single thread for multithreaded models to avoid oversubscribing cores:</li>
 </ul>
 <div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_qrf</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">data</span><span class="op">)</span> <span class="op">{</span></span>
@@ -575,22 +427,14 @@ to avoid oversubscribing cores:</li>
 <span>                              parallel <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu">future</span><span class="fu">::</span><span class="fu"><a href="https://future.futureverse.org/reference/plan.html" class="external-link">plan</a></span><span class="op">(</span><span class="st">"sequential"</span><span class="op">)</span></span></code></pre></div>
 <ul>
-<li>Statistics are computed in sample for each refit. Flexible models
-such as random forests fit their training data very closely, so both the
-observed and permuted
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>R</mi><mn>1</mn></msup><annotation encoding="application/x-tex">R^1</annotation></semantics></math>
-can be high, and the test may have little power. For such models,
-consider comparing out-of-sample performance with <code><a href="../reference/gof_qr.html">gof_qr()</a></code>
-on held-out data.</li>
-<li>Supply <code>observed_predictions</code> instead of
-<code>model</code> if the observed predictions are already available;
-they should be computed on <code>data</code> in the same way as
-<code>predict_fn</code> computes predictions for each permuted fit.</li>
+<li>Statistics are computed in sample for each refit. Flexible models such as random forests fit their training data very closely, so both the observed and permuted <span class="math inline">\(R^1\)</span> can be high, and the test may have little power. For such models, consider comparing out-of-sample performance with <code><a href="../reference/gof_qr.html">gof_qr()</a></code> on held-out data.</li>
+<li>Supply <code>observed_predictions</code> instead of <code>model</code> if the observed predictions are already available; they should be computed on <code>data</code> in the same way as <code>predict_fn</code> computes predictions for each permuted fit.</li>
 </ul>
 </div>
 </div>
-<div class="section level2">
-<h2 id="summary">Summary<a class="anchor" aria-label="anchor" href="#summary"></a>
+<div class="section level2" number="5">
+<h2 id="summary">
+<span class="header-section-number">5</span> Summary<a class="anchor" aria-label="anchor" href="#summary"></a>
 </h2>
 <table class="table">
 <colgroup>
@@ -607,49 +451,37 @@ they should be computed on <code>data</code> in the same way as
 <tr class="odd">
 <td><code><a href="../reference/pinball_loss.html">pinball_loss()</a></code></td>
 <td>Mean check loss for one quantile</td>
-<td>Accepts a scalar prediction; <code>tau</code> in [0, 1];
-<code>na.rm</code> option</td>
+<td>Accepts a scalar prediction; <code>tau</code> in [0, 1]; <code>na.rm</code> option</td>
 </tr>
 <tr class="even">
 <td><code><a href="../reference/gof_qr.html">gof_qr()</a></code></td>
 <td>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>R</mi><mn>1</mn></msup><annotation encoding="application/x-tex">R^1</annotation></semantics></math>
-and ATWE for one or more quantiles</td>
-<td>Infers <code>tau</code> from <code><a href="https://rdrr.io/pkg/quantreg/man/rq.html" class="external-link">rq()</a></code> and
-<code><a href="http://imbs-hl.github.io/ranger/reference/ranger.html" class="external-link">ranger()</a></code> column names</td>
+<span class="math inline">\(R^1\)</span> and ATWE for one or more quantiles</td>
+<td>Infers <code>tau</code> from <code><a href="https://rdrr.io/pkg/quantreg/man/rq.html" class="external-link">rq()</a></code> and <code><a href="http://imbs-hl.github.io/ranger/reference/ranger.html" class="external-link">ranger()</a></code> column names</td>
 </tr>
 <tr class="odd">
 <td><code><a href="../reference/permutation_test_qr.html">permutation_test_qr()</a></code></td>
 <td>Permutation test of model skill</td>
-<td>User-defined <code>fit_fn</code> and <code>predict_fn</code>;
-optional <code>group_col</code>; reproducible with <code>seed</code>;
-<code>parallel = TRUE</code> with <code>future</code>;
-<code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>, <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code>
-methods</td>
+<td>User-defined <code>fit_fn</code> and <code>predict_fn</code>; optional <code>group_col</code>; reproducible with <code>seed</code>; <code>parallel = TRUE</code> with <code>future</code>; <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>, <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> methods</td>
 </tr>
 </tbody>
 </table>
 </div>
 <div class="section level2 unnumbered">
-<h2 class="unnumbered" id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
+<h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
 <div id="refs" class="references csl-bib-body hanging-indent">
 <div id="ref-Haupt_etal_2011" class="csl-entry">
-Haupt, H., K. Kagerer, and J. Schnurbus. 2011. <span>“Cross-Validating
-Fit and Predictive Accuracy of Nonlinear Quantile Regressions.”</span>
-<em>Journal of Applied Statistics</em> 38 (12): 2939–54. <a href="https://doi.org/10.1080/02664763.2011.573542" class="external-link">https://doi.org/10.1080/02664763.2011.573542</a>.
+Haupt, H., K. Kagerer, and J. Schnurbus. 2011. <span>“Cross-Validating Fit and Predictive Accuracy of Nonlinear Quantile Regressions.”</span> <em>Journal of Applied Statistics</em> 38 (12): 2939–54. <a href="https://doi.org/10.1080/02664763.2011.573542" class="external-link">https://doi.org/10.1080/02664763.2011.573542</a>.
 </div>
 <div id="ref-Koenker_Bassett_1978" class="csl-entry">
-Koenker, R., and G. Bassett. 1978. <span>“Regression Quantiles.”</span>
-<em>Econometrica</em> 46 (1): 33–50. <a href="https://doi.org/10.2307/1913643" class="external-link">https://doi.org/10.2307/1913643</a>.
+Koenker, R., and G. Bassett. 1978. <span>“Regression Quantiles.”</span> <em>Econometrica</em> 46 (1): 33–50. <a href="https://doi.org/10.2307/1913643" class="external-link">https://doi.org/10.2307/1913643</a>.
 </div>
 <div id="ref-Quinn_Deriso_1999" class="csl-entry">
-Quinn, T. J., and R. B. Deriso. 1999. <em>Quantitative Fish
-Dynamics</em>. Oxford University Press.
+Quinn, T. J., and R. B. Deriso. 1999. <em>Quantitative Fish Dynamics</em>. Oxford University Press.
 </div>
 <div id="ref-Ricker_1954" class="csl-entry">
-Ricker, W. E. 1954. <span>“Stock and Recruitment.”</span> <em>Journal of
-the Fisheries Research Board of Canada</em> 11 (5): 559–623. <a href="https://doi.org/10.1139/f54-039" class="external-link">https://doi.org/10.1139/f54-039</a>.
+Ricker, W. E. 1954. <span>“Stock and Recruitment.”</span> <em>Journal of the Fisheries Research Board of Canada</em> 11 (5): 559–623. <a href="https://doi.org/10.1139/f54-039" class="external-link">https://doi.org/10.1139/f54-039</a>.
 </div>
 </div>
 </div>

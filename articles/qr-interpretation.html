@@ -53,8 +53,6 @@
 </nav><div class="container template-article">
 
 
-
-
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
 
@@ -67,32 +65,22 @@
 
     
     
-<div class="section level2">
-<h2 id="introduction">Introduction<a class="anchor" aria-label="anchor" href="#introduction"></a>
+<div class="section level2" number="1">
+<h2 id="introduction">
+<span class="header-section-number">1</span> Introduction<a class="anchor" aria-label="anchor" href="#introduction"></a>
 </h2>
-<p>Environmental conditions often affect not only the average response
-of fish populations but also its variability. For example, favorable
-conditions may allow, but not guarantee, high recruitment, so that the
-upper quantiles of recruitment respond more strongly than the mean, a
-pattern common for limiting factors in ecology <span class="citation">(Cade and Noon 2003)</span>. Quantile regression <span class="citation">(Koenker and Bassett 1978)</span> models conditional
-quantiles directly, and quantile random forests <span class="citation">(Meinshausen 2006)</span> do so nonparametrically,
-capturing nonlinear effects and interactions.</p>
-<p>Unlike linear models, random forests do not have coefficients to
-interpret. Partial dependence <span class="citation">(Friedman
-2001)</span> summarizes a fitted model by the average prediction as a
-function of one or two predictors, averaging over the observed values of
-the other predictors. The function <code><a href="../reference/partial_qrf.html">partial_qrf()</a></code> computes
-partial dependence for several quantiles at once, for</p>
+<p>Environmental conditions often affect not only the average response of fish populations but also its variability.
+For example, favorable conditions may allow, but not guarantee, high recruitment, so that the upper quantiles of recruitment respond more strongly than the mean, a pattern common for limiting factors in ecology <span class="citation">(Cade and Noon 2003)</span>.
+Quantile regression <span class="citation">(Koenker and Bassett 1978)</span> models conditional quantiles directly, and quantile random forests <span class="citation">(Meinshausen 2006)</span> do so nonparametrically, capturing nonlinear effects and interactions.</p>
+<p>Unlike linear models, random forests do not have coefficients to interpret.
+Partial dependence <span class="citation">(Friedman 2001)</span> summarizes a fitted model by the average prediction as a function of one or two predictors, averaging over the observed values of the other predictors.
+The function <code><a href="../reference/partial_qrf.html">partial_qrf()</a></code> computes partial dependence for several quantiles at once, for</p>
 <ul>
-<li>quantile random forests fitted with
-<code>ranger::ranger(..., quantreg = TRUE)</code>, and</li>
-<li>linear quantile regressions fitted with
-<code><a href="https://rdrr.io/pkg/quantreg/man/rq.html" class="external-link">quantreg::rq()</a></code>.</li>
+<li>quantile random forests fitted with <code>ranger::ranger(..., quantreg = TRUE)</code>, and</li>
+<li>linear quantile regressions fitted with <code><a href="https://rdrr.io/pkg/quantreg/man/rq.html" class="external-link">quantreg::rq()</a></code>.</li>
 </ul>
-<p>The output has the same format for both model types, which makes the
-models easy to compare. This vignette requires the packages
-<code>FSAdata</code>, <code>quantreg</code>, and
-<code>ranger</code>.</p>
+<p>The output has the same format for both model types, which makes the models easy to compare.
+This vignette requires the packages <code>FSAdata</code>, <code>quantreg</code>, and <code>ranger</code>.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/vlyubchich/rarefun" class="external-link">rarefun</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://dplyr.tidyverse.org" class="external-link">dplyr</a></span><span class="op">)</span></span>
@@ -102,35 +90,16 @@ models easy to compare. This vignette requires the packages
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://www.r-project.org" class="external-link">quantreg</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://imbs-hl.github.io/ranger/" class="external-link">ranger</a></span><span class="op">)</span></span></code></pre></div>
 </div>
-<div class="section level2">
-<h2 id="data-pink-salmon-productivity-and-sea-surface-temperature">Data: pink salmon productivity and sea surface temperature<a class="anchor" aria-label="anchor" href="#data-pink-salmon-productivity-and-sea-surface-temperature"></a>
+<div class="section level2" number="2">
+<h2 id="data-pink-salmon-productivity-and-sea-surface-temperature">
+<span class="header-section-number">2</span> Data: pink salmon productivity and sea surface temperature<a class="anchor" aria-label="anchor" href="#data-pink-salmon-productivity-and-sea-surface-temperature"></a>
 </h2>
-<p>We use the dataset <code>PSalmonAK</code> from the package
-<code>FSAdata</code>: escapement (spawners) and returns of pink salmon
-in northern Southeast Alaska by brood year, 1960–1989, and the average
-June–November sea surface temperature (SST) off Sitka, Alaska, in the
-year the juveniles enter the ocean <span class="citation">(Quinn and
-Deriso 1999)</span>.</p>
-<p>The Ricker stock-recruitment model <span class="citation">(Ricker
-1954)</span> with an environmental covariate is linear on the log scale:
-<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>R</mi><mi>/</mi><mi>S</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>a</mi><mo>−</mo><mi>b</mi><mi>S</mi><mo>+</mo><mi>c</mi><mi>T</mi><mo>+</mo><mi>ε</mi><mo>,</mo></mrow><annotation encoding="application/x-tex">\log(R/S) = a - bS + cT + \varepsilon,</annotation></semantics></math>
-where
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>R</mi><annotation encoding="application/x-tex">R</annotation></semantics></math>
-is returns,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>S</mi><annotation encoding="application/x-tex">S</annotation></semantics></math>
-is spawners, and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
-is SST. Here
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>
-is the productivity at low stock size,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>b</mi><annotation encoding="application/x-tex">b</annotation></semantics></math>
-represents density dependence, and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>c</mi><annotation encoding="application/x-tex">c</annotation></semantics></math>
-is the SST effect. Quantile regression estimates these parameters
-separately for each quantile
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
-of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>R</mi><mi>/</mi><mi>S</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\log(R/S)</annotation></semantics></math>.
+<p>We use the dataset <code>PSalmonAK</code> from the package <code>FSAdata</code>: escapement (spawners) and returns of pink salmon in northern Southeast Alaska by brood year, 1960–1989, and the average June–November sea surface temperature (SST) off Sitka, Alaska, in the year the juveniles enter the ocean <span class="citation">(Quinn and Deriso 1999)</span>.</p>
+<p>The Ricker stock-recruitment model <span class="citation">(Ricker 1954)</span> with an environmental covariate is linear on the log scale:
+<span class="math display">\[\log(R/S) = a - bS + cT + \varepsilon,\]</span>
+where <span class="math inline">\(R\)</span> is returns, <span class="math inline">\(S\)</span> is spawners, and <span class="math inline">\(T\)</span> is SST.
+Here <span class="math inline">\(a\)</span> is the productivity at low stock size, <span class="math inline">\(b\)</span> represents density dependence, and <span class="math inline">\(c\)</span> is the SST effect.
+Quantile regression estimates these parameters separately for each quantile <span class="math inline">\(\tau\)</span> of <span class="math inline">\(\log(R/S)\)</span>.
 We express escapement in millions of fish.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">PSalmonAK</span>, package <span class="op">=</span> <span class="st">"FSAdata"</span><span class="op">)</span></span>
@@ -149,8 +118,7 @@ We express escapement in millions of fish.</p>
 <span><span class="co">#&gt;  Mean   :1974   Mean   :3.225   Mean   :11.40   Mean   : 0.8691  </span></span>
 <span><span class="co">#&gt;  3rd Qu.:1982   3rd Qu.:4.019   3rd Qu.:11.80   3rd Qu.: 1.4383  </span></span>
 <span><span class="co">#&gt;  Max.   :1989   Max.   :8.799   Max.   :12.38   Max.   : 1.9453</span></span></code></pre></div>
-<p>Figure @ref(fig:salmondata) shows the productivity index against each
-predictor.</p>
+<p>Figure <a href="#fig:salmondata">1</a> shows the productivity index against each predictor.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">salmon</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">S</span>, <span class="va">logRS</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
@@ -160,23 +128,20 @@ predictor.</p>
 <span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"SST (°C)"</span>, y <span class="op">=</span> <span class="st">"log(R/S)"</span><span class="op">)</span></span>
 <span><span class="va">p1</span> <span class="op">+</span> <span class="va">p2</span> <span class="op">+</span> <span class="fu"><a href="https://patchwork.data-imaginist.com/reference/plot_layout.html" class="external-link">plot_layout</a></span><span class="op">(</span>axes <span class="op">=</span> <span class="st">"collect"</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
-<img src="qr-interpretation_files/figure-html/salmondata-1.png" class="r-plt" alt="Pink salmon productivity, log(R/S), versus escapement and sea surface temperature (SST)." width="90%"><p class="caption">
-Pink salmon productivity, log(R/S), versus escapement and sea surface
-temperature (SST).
+<span style="display:block;" id="fig:salmondata"></span>
+<img src="qr-interpretation_files/figure-html/salmondata-1.png" alt="Pink salmon productivity, log(R/S), versus escapement and sea surface temperature (SST)." width="90%"><p class="caption">
+Figure 1: Pink salmon productivity, log(R/S), versus escapement and sea surface temperature (SST).
 </p>
 </div>
-<p>With 30 observations, extreme quantiles are estimated from few data
-points, so we use
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>∈</mo><mo stretchy="false" form="prefix">{</mo><mn>0.1</mn><mo>,</mo><mn>0.5</mn><mo>,</mo><mn>0.9</mn><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\tau \in \{0.1, 0.5, 0.9\}</annotation></semantics></math>
-and interpret the outer quantiles with caution.</p>
+<p>With 30 observations, extreme quantiles are estimated from few data points, so we use <span class="math inline">\(\tau \in \{0.1, 0.5, 0.9\}\)</span> and interpret the outer quantiles with caution.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">taus</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">0.5</span>, <span class="fl">0.9</span><span class="op">)</span></span></code></pre></div>
 </div>
-<div class="section level2">
-<h2 id="linear-quantile-regression">Linear quantile regression<a class="anchor" aria-label="anchor" href="#linear-quantile-regression"></a>
+<div class="section level2" number="3">
+<h2 id="linear-quantile-regression">
+<span class="header-section-number">3</span> Linear quantile regression<a class="anchor" aria-label="anchor" href="#linear-quantile-regression"></a>
 </h2>
-<p>Fit the Ricker model with SST at the three quantiles and inspect the
-coefficients with bootstrap standard errors:</p>
+<p>Fit the Ricker model with SST at the three quantiles and inspect the coefficients with bootstrap standard errors:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">qr_lin</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/quantreg/man/rq.html" class="external-link">rq</a></span><span class="op">(</span><span class="va">logRS</span> <span class="op">~</span> <span class="va">S</span> <span class="op">+</span> <span class="va">SST</span>, data <span class="op">=</span> <span class="va">salmon</span>, tau <span class="op">=</span> <span class="va">taus</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
@@ -211,14 +176,10 @@ coefficients with bootstrap standard errors:</p>
 <span><span class="co">#&gt; (Intercept) -4.74556  3.33838   -1.42152  0.16662</span></span>
 <span><span class="co">#&gt; S           -0.12841  0.15091   -0.85086  0.40233</span></span>
 <span><span class="co">#&gt; SST          0.57091  0.30770    1.85545  0.07448</span></span></code></pre></div>
-<p>The estimated SST coefficient is positive at all three quantiles, and
-the escapement coefficient is negative (density dependence), though
-imprecisely estimated.</p>
-<p><code><a href="../reference/partial_qrf.html">partial_qrf()</a></code> accepts the <code>rq</code> model
-directly. By default, it uses all quantiles the model was fitted for
-(<code>Q</code> must be a subset of the fitted <code>tau</code>). We
-pass the training data with <code>train</code> and use
-<code>grid.resolution</code> to set the number of predictor values.</p>
+<p>The estimated SST coefficient is positive at all three quantiles, and the escapement coefficient is negative (density dependence), though imprecisely estimated.</p>
+<p><code><a href="../reference/partial_qrf.html">partial_qrf()</a></code> accepts the <code>rq</code> model directly.
+By default, it uses all quantiles the model was fitted for (<code>Q</code> must be a subset of the fitted <code>tau</code>).
+We pass the training data with <code>train</code> and use <code>grid.resolution</code> to set the number of predictor values.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pd_lin_sst</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/partial_qrf.html">partial_qrf</a></span><span class="op">(</span><span class="va">qr_lin</span>, pred.var <span class="op">=</span> <span class="st">"SST"</span>, train <span class="op">=</span> <span class="va">salmon</span>, grid.resolution <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">pd_lin_sst</span><span class="op">)</span></span>
@@ -231,9 +192,7 @@ pass the training data with <code>train</code> and use
 <span><span class="co">#&gt; 6 10.81789  0.01443224     q0_1</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/levels.html" class="external-link">levels</a></span><span class="op">(</span><span class="va">pd_lin_sst</span><span class="op">$</span><span class="va">Quantile</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "q0_1" "q0_5" "q0_9"</span></span></code></pre></div>
-<p>For a linear model without interactions, partial dependence is a
-straight line with slope equal to the coefficient, which we can
-confirm:</p>
+<p>For a linear model without interactions, partial dependence is a straight line with slope equal to the coefficient, which we can confirm:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pd_lin_sst</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">group_by</a></span><span class="op">(</span><span class="va">Quantile</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -247,38 +206,32 @@ confirm:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">qr_lin</span><span class="op">)</span><span class="op">[</span><span class="st">"SST"</span>, <span class="op">]</span></span>
 <span><span class="co">#&gt;  tau= 0.1  tau= 0.5  tau= 0.9 </span></span>
 <span><span class="co">#&gt; 0.5293504 0.6879615 0.5709132</span></span></code></pre></div>
-<p>Partial dependence becomes more informative when the model includes
-nonlinear terms. For example, using a B-spline for SST:</p>
+<p>Partial dependence becomes more informative when the model includes nonlinear terms.
+For example, using a B-spline for SST:</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">qr_spl</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/quantreg/man/rq.html" class="external-link">rq</a></span><span class="op">(</span><span class="va">logRS</span> <span class="op">~</span> <span class="va">S</span> <span class="op">+</span> <span class="fu">splines</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/splines/bs.html" class="external-link">bs</a></span><span class="op">(</span><span class="va">SST</span>, df <span class="op">=</span> <span class="fl">3</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">salmon</span>, tau <span class="op">=</span> <span class="va">taus</span><span class="op">)</span></span>
 <span><span class="va">pd_spl_sst</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/partial_qrf.html">partial_qrf</a></span><span class="op">(</span><span class="va">qr_spl</span>, pred.var <span class="op">=</span> <span class="st">"SST"</span>, train <span class="op">=</span> <span class="va">salmon</span>, grid.resolution <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span></code></pre></div>
-<p>Note that <code>pred.var</code> refers to the original variable name
-(<code>SST</code>), even though it enters the model through
-<code><a href="https://rdrr.io/r/splines/bs.html" class="external-link">splines::bs()</a></code>.</p>
+<p>Note that <code>pred.var</code> refers to the original variable name (<code>SST</code>), even though it enters the model through <code><a href="https://rdrr.io/r/splines/bs.html" class="external-link">splines::bs()</a></code>.</p>
 </div>
-<div class="section level2">
-<h2 id="quantile-random-forest">Quantile random forest<a class="anchor" aria-label="anchor" href="#quantile-random-forest"></a>
+<div class="section level2" number="4">
+<h2 id="quantile-random-forest">
+<span class="header-section-number">4</span> Quantile random forest<a class="anchor" aria-label="anchor" href="#quantile-random-forest"></a>
 </h2>
-<p>A quantile random forest grows a regression forest and keeps all
-responses in the terminal nodes, so any conditional quantile can be
-estimated from the same model. Because predictions are not restricted to
-any functional form, partial dependence is the main tool for
-interpretation.</p>
+<p>A quantile random forest grows a regression forest and keeps all responses in the terminal nodes, so any conditional quantile can be estimated from the same model.
+Because predictions are not restricted to any functional form, partial dependence is the main tool for interpretation.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">2024</span><span class="op">)</span></span>
 <span><span class="va">qrf</span> <span class="op">&lt;-</span> <span class="fu"><a href="http://imbs-hl.github.io/ranger/reference/ranger.html" class="external-link">ranger</a></span><span class="op">(</span><span class="va">logRS</span> <span class="op">~</span> <span class="va">S</span> <span class="op">+</span> <span class="va">SST</span>, data <span class="op">=</span> <span class="va">salmon</span>,</span>
 <span>              quantreg <span class="op">=</span> <span class="cn">TRUE</span>, num.trees <span class="op">=</span> <span class="fl">1000</span>, min.node.size <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span>
 <span><span class="va">pd_qrf_sst</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/partial_qrf.html">partial_qrf</a></span><span class="op">(</span><span class="va">qrf</span>, pred.var <span class="op">=</span> <span class="st">"SST"</span>, Q <span class="op">=</span> <span class="va">taus</span>, grid.resolution <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span></code></pre></div>
-<p>For a <code>ranger</code> model, <code>Q</code> can be any set of
-probabilities; they do not need to be specified when fitting.</p>
+<p>For a <code>ranger</code> model, <code>Q</code> can be any set of probabilities; they do not need to be specified when fitting.</p>
 </div>
-<div class="section level2">
-<h2 id="comparing-models">Comparing models<a class="anchor" aria-label="anchor" href="#comparing-models"></a>
+<div class="section level2" number="5">
+<h2 id="comparing-models">
+<span class="header-section-number">5</span> Comparing models<a class="anchor" aria-label="anchor" href="#comparing-models"></a>
 </h2>
-<p>Combine the partial dependence results for SST from the three models
-(Figure @ref(fig:pdsst)). The rug shows the observed SST values; partial
-dependence is unreliable outside the range of the data and where data
-are sparse.</p>
+<p>Combine the partial dependence results for SST from the three models (Figure <a href="#fig:pdsst">2</a>).
+The rug shows the observed SST values; partial dependence is unreliable outside the range of the data and where data are sparse.</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pd_sst</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/bind_rows.html" class="external-link">bind_rows</a></span><span class="op">(</span></span>
 <span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span><span class="va">pd_lin_sst</span>, model <span class="op">=</span> <span class="st">"Linear QR"</span><span class="op">)</span>,</span>
@@ -295,24 +248,17 @@ are sparse.</p>
 <span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/guides.html" class="external-link">guides</a></span><span class="op">(</span>color <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/guide_legend.html" class="external-link">guide_legend</a></span><span class="op">(</span>reverse <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"SST (°C)"</span>, y <span class="op">=</span> <span class="st">"log(R/S)"</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
-<img src="qr-interpretation_files/figure-html/pdsst-1.png" class="r-plt" alt="Partial dependence of pink salmon productivity on SST for the 0.1, 0.5, and 0.9 quantiles." width="90%"><p class="caption">
-Partial dependence of pink salmon productivity on SST for the 0.1, 0.5,
-and 0.9 quantiles.
+<span style="display:block;" id="fig:pdsst"></span>
+<img src="qr-interpretation_files/figure-html/pdsst-1.png" alt="Partial dependence of pink salmon productivity on SST for the 0.1, 0.5, and 0.9 quantiles." width="90%"><p class="caption">
+Figure 2: Partial dependence of pink salmon productivity on SST for the 0.1, 0.5, and 0.9 quantiles.
 </p>
 </div>
-<p>The linear and random forest models both suggest that productivity
-tends to increase with SST over the observed range at all three
-quantiles. The spline model is much more variable: its curves bend
-sharply, and the 0.5 and 0.9 curves cross at low SST, which is
-impossible for true quantiles. With 30 observations, three spline
-degrees of freedom per quantile are likely too many, and these wiggles
-are probably overfitting rather than real features of the SST response.
-The random forest produces step-like curves (a consequence of tree
-splits); with 30 observations, their details should not be
-over-interpreted either. The vertical distance between the 0.1 and 0.9
-curves describes the spread of the conditional distribution; where it
-changes with the predictor, the effect differs among quantiles.</p>
-<p>The same comparison for escapement (Figure @ref(fig:pdesc)):</p>
+<p>The linear and random forest models both suggest that productivity tends to increase with SST over the observed range at all three quantiles.
+The spline model is much more variable: its curves bend sharply, and the 0.5 and 0.9 curves cross at low SST, which is impossible for true quantiles.
+With 30 observations, three spline degrees of freedom per quantile are likely too many, and these wiggles are probably overfitting rather than real features of the SST response.
+The random forest produces step-like curves (a consequence of tree splits); with 30 observations, their details should not be over-interpreted either.
+The vertical distance between the 0.1 and 0.9 curves describes the spread of the conditional distribution; where it changes with the predictor, the effect differs among quantiles.</p>
+<p>The same comparison for escapement (Figure <a href="#fig:pdesc">3</a>):</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pd_esc</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/bind_rows.html" class="external-link">bind_rows</a></span><span class="op">(</span></span>
 <span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span><span class="fu"><a href="../reference/partial_qrf.html">partial_qrf</a></span><span class="op">(</span><span class="va">qr_lin</span>, pred.var <span class="op">=</span> <span class="st">"S"</span>, train <span class="op">=</span> <span class="va">salmon</span>, grid.resolution <span class="op">=</span> <span class="fl">20</span><span class="op">)</span>,</span>
@@ -329,26 +275,20 @@ changes with the predictor, the effect differs among quantiles.</p>
 <span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/guides.html" class="external-link">guides</a></span><span class="op">(</span>color <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/guide_legend.html" class="external-link">guide_legend</a></span><span class="op">(</span>reverse <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Escapement (millions)"</span>, y <span class="op">=</span> <span class="st">"log(R/S)"</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
-<img src="qr-interpretation_files/figure-html/pdesc-1.png" class="r-plt" alt="Partial dependence of pink salmon productivity on escapement for the 0.1, 0.5, and 0.9 quantiles." width="90%"><p class="caption">
-Partial dependence of pink salmon productivity on escapement for the
-0.1, 0.5, and 0.9 quantiles.
+<span style="display:block;" id="fig:pdesc"></span>
+<img src="qr-interpretation_files/figure-html/pdesc-1.png" alt="Partial dependence of pink salmon productivity on escapement for the 0.1, 0.5, and 0.9 quantiles." width="90%"><p class="caption">
+Figure 3: Partial dependence of pink salmon productivity on escapement for the 0.1, 0.5, and 0.9 quantiles.
 </p>
 </div>
-<p>Both models suggest lower productivity at higher escapement, as
-expected under density dependence, but the shapes differ. A single large
-escapement (1985, about 8.8 million) occupies most of the upper range of
-<code>S</code>, so the right part of these curves rests on one
-observation: the linear model extends its trend there, whereas the
-random forest predictions stay flat because the trees have no
-observations between about 5 and 8.8 million to split on.</p>
+<p>Both models suggest lower productivity at higher escapement, as expected under density dependence, but the shapes differ.
+A single large escapement (1985, about 8.8 million) occupies most of the upper range of <code>S</code>, so the right part of these curves rests on one observation: the linear model extends its trend there, whereas the random forest predictions stay flat because the trees have no observations between about 5 and 8.8 million to split on.</p>
 </div>
-<div class="section level2">
-<h2 id="two-predictors">Two predictors<a class="anchor" aria-label="anchor" href="#two-predictors"></a>
+<div class="section level2" number="6">
+<h2 id="two-predictors">
+<span class="header-section-number">6</span> Two predictors<a class="anchor" aria-label="anchor" href="#two-predictors"></a>
 </h2>
-<p>Partial dependence on two predictors shows how they act jointly. Use
-a small <code>grid.resolution</code> to limit computation, since the
-model is evaluated on every combination of grid values (Figure
-@ref(fig:pd2d)).</p>
+<p>Partial dependence on two predictors shows how they act jointly.
+Use a small <code>grid.resolution</code> to limit computation, since the model is evaluated on every combination of grid values (Figure <a href="#fig:pd2d">4</a>).</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pd_2d</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/partial_qrf.html">partial_qrf</a></span><span class="op">(</span><span class="va">qrf</span>, pred.var <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"S"</span>, <span class="st">"SST"</span><span class="op">)</span>, Q <span class="op">=</span> <span class="fl">0.5</span>, grid.resolution <span class="op">=</span> <span class="fl">15</span><span class="op">)</span></span>
 <span></span>
@@ -358,67 +298,46 @@ model is evaluated on every combination of grid values (Figure
 <span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_viridis.html" class="external-link">scale_fill_viridis_c</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
 <span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"Escapement (millions)"</span>, y <span class="op">=</span> <span class="st">"SST (°C)"</span>, fill <span class="op">=</span> <span class="st">"Median\nlog(R/S)"</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
-<img src="qr-interpretation_files/figure-html/pd2d-1.png" class="r-plt" alt="Partial dependence of the median log(R/S) on escapement and SST from the quantile random forest. Points show the observed data." width="90%"><p class="caption">
-Partial dependence of the median log(R/S) on escapement and SST from the
-quantile random forest. Points show the observed data.
+<span style="display:block;" id="fig:pd2d"></span>
+<img src="qr-interpretation_files/figure-html/pd2d-1.png" alt="Partial dependence of the median log(R/S) on escapement and SST from the quantile random forest. Points show the observed data." width="90%"><p class="caption">
+Figure 4: Partial dependence of the median log(R/S) on escapement and SST from the quantile random forest. Points show the observed data.
 </p>
 </div>
-<p>Large parts of the grid have no nearby observations (for example,
-high escapement with low SST), and the predictions there are
-extrapolations. For a single quantile, the output has no
-<code>Quantile</code> column.</p>
+<p>Large parts of the grid have no nearby observations (for example, high escapement with low SST), and the predictions there are extrapolations.
+For a single quantile, the output has no <code>Quantile</code> column.</p>
 </div>
-<div class="section level2">
-<h2 id="interpretation-notes">Interpretation notes<a class="anchor" aria-label="anchor" href="#interpretation-notes"></a>
+<div class="section level2" number="7">
+<h2 id="interpretation-notes">
+<span class="header-section-number">7</span> Interpretation notes<a class="anchor" aria-label="anchor" href="#interpretation-notes"></a>
 </h2>
 <ul>
-<li>Partial dependence shows the average model prediction, not a causal
-effect. When predictors are strongly correlated, it averages over
-combinations that may not occur in the data.</li>
-<li>For linear quantile regression without interactions, partial
-dependence is a straight line, and the coefficients carry the same
-information. Partial dependence is most useful for nonlinear terms,
-interactions, and machine-learning models such as quantile random
-forests.</li>
-<li>Quantile curves from separate <code><a href="https://rdrr.io/pkg/quantreg/man/rq.html" class="external-link">rq()</a></code> fits can cross,
-especially with small samples and outside the data range; quantile
-random forests do not have this problem within the same model because
-all quantiles come from one conditional distribution.</li>
-<li>Check out-of-sample performance before interpreting a model: see
-<code><a href="../articles/qr-goodness-of-fit.html">vignette("qr-goodness-of-fit", package = "rarefun")</a></code> for
-goodness-of-fit measures and permutation tests for quantile
-regression.</li>
+<li>Partial dependence shows the average model prediction, not a causal effect. When predictors are strongly correlated, it averages over combinations that may not occur in the data.</li>
+<li>For linear quantile regression without interactions, partial dependence is a straight line, and the coefficients carry the same information. Partial dependence is most useful for nonlinear terms, interactions, and machine-learning models such as quantile random forests.</li>
+<li>Quantile curves from separate <code><a href="https://rdrr.io/pkg/quantreg/man/rq.html" class="external-link">rq()</a></code> fits can cross, especially with small samples and outside the data range; quantile random forests do not have this problem within the same model because all quantiles come from one conditional distribution.</li>
+<li>Check out-of-sample performance before interpreting a model: see <code><a href="../articles/qr-goodness-of-fit.html">vignette("qr-goodness-of-fit", package = "rarefun")</a></code> for goodness-of-fit measures and permutation tests for quantile regression.</li>
 </ul>
 </div>
 <div class="section level2 unnumbered">
-<h2 class="unnumbered" id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
+<h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
 <div id="refs" class="references csl-bib-body hanging-indent">
 <div id="ref-Cade_Noon_2003" class="csl-entry">
-Cade, B. S., and B. R. Noon. 2003. <span>“A Gentle Introduction to
-Quantile Regression for Ecologists.”</span> <em>Frontiers in Ecology and
-the Environment</em> 1 (8): 412–20. <a href="https://doi.org/10.1890/1540-9295(2003)001%5B0412:AGITQR%5D2.0.CO;2" class="external-link">https://doi.org/10.1890/1540-9295(2003)001[0412:AGITQR]2.0.CO;2</a>.
+Cade, B. S., and B. R. Noon. 2003. <span>“A Gentle Introduction to Quantile Regression for Ecologists.”</span> <em>Frontiers in Ecology and the Environment</em> 1 (8): 412–20. <a href="https://doi.org/10.1890/1540-9295(2003)001%5B0412:AGITQR%5D2.0.CO;2" class="external-link">https://doi.org/10.1890/1540-9295(2003)001[0412:AGITQR]2.0.CO;2</a>.
 </div>
 <div id="ref-Friedman_2001" class="csl-entry">
-Friedman, J. H. 2001. <span>“Greedy Function Approximation: A Gradient
-Boosting Machine.”</span> <em>The Annals of Statistics</em> 29 (5):
-1189–232. <a href="https://doi.org/10.1214/aos/1013203451" class="external-link">https://doi.org/10.1214/aos/1013203451</a>.
+Friedman, J. H. 2001. <span>“Greedy Function Approximation: A Gradient Boosting Machine.”</span> <em>The Annals of Statistics</em> 29 (5): 1189–232. <a href="https://doi.org/10.1214/aos/1013203451" class="external-link">https://doi.org/10.1214/aos/1013203451</a>.
 </div>
 <div id="ref-Koenker_Bassett_1978" class="csl-entry">
-Koenker, R., and G. Bassett. 1978. <span>“Regression Quantiles.”</span>
-<em>Econometrica</em> 46 (1): 33–50. <a href="https://doi.org/10.2307/1913643" class="external-link">https://doi.org/10.2307/1913643</a>.
+Koenker, R., and G. Bassett. 1978. <span>“Regression Quantiles.”</span> <em>Econometrica</em> 46 (1): 33–50. <a href="https://doi.org/10.2307/1913643" class="external-link">https://doi.org/10.2307/1913643</a>.
 </div>
 <div id="ref-Meinshausen_2006" class="csl-entry">
-Meinshausen, N. 2006. <span>“Quantile Regression Forests.”</span>
-<em>Journal of Machine Learning Research</em> 7: 983–99. <a href="https://jmlr.org/papers/v7/meinshausen06a.html" class="external-link">https://jmlr.org/papers/v7/meinshausen06a.html</a>.
+Meinshausen, N. 2006. <span>“Quantile Regression Forests.”</span> <em>Journal of Machine Learning Research</em> 7: 983–99. <a href="https://jmlr.org/papers/v7/meinshausen06a.html" class="external-link">https://jmlr.org/papers/v7/meinshausen06a.html</a>.
 </div>
 <div id="ref-Quinn_Deriso_1999" class="csl-entry">
-Quinn, T. J., and R. B. Deriso. 1999. <em>Quantitative Fish
-Dynamics</em>. Oxford University Press.
+Quinn, T. J., and R. B. Deriso. 1999. <em>Quantitative Fish Dynamics</em>. Oxford University Press.
 </div>
 <div id="ref-Ricker_1954" class="csl-entry">
-Ricker, W. E. 1954. <span>“Stock and Recruitment.”</span> <em>Journal of
-the Fisheries Research Board of Canada</em> 11 (5): 559–623. <a href="https://doi.org/10.1139/f54-039" class="external-link">https://doi.org/10.1139/f54-039</a>.
+Ricker, W. E. 1954. <span>“Stock and Recruitment.”</span> <em>Journal of the Fisheries Research Board of Canada</em> 11 (5): 559–623. <a href="https://doi.org/10.1139/f54-039" class="external-link">https://doi.org/10.1139/f54-039</a>.
 </div>
 </div>
 </div>

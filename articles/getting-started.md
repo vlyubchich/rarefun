@@ -1,6 +1,6 @@
 # Getting started with rarefun
 
-## Introduction
+## 1 Introduction
 
 The package `rarefun` provides functions for detecting and analyzing
 rare events in environmental and ecological data, and for interpreting
@@ -23,7 +23,7 @@ library(ggplot2)
 theme_set(theme_minimal())
 ```
 
-## Package overview
+## 2 Package overview
 
 The functionality is described in three vignettes, which use
 environmental and fisheries data examples.
@@ -61,7 +61,7 @@ environmental and fisheries data examples.
 - [`pinball_loss()`](https://vlyubchich.github.io/rarefun/reference/pinball_loss.md)
   computes the mean pinball (check) loss;
 - [`gof_qr()`](https://vlyubchich.github.io/rarefun/reference/gof_qr.md)
-  computes the goodness-of-fit measures $`R^1`$ and ATWE of Haupt et
+  computes the goodness-of-fit measures \\R^1\\ and ATWE of Haupt et
   al. (2011);
 - [`permutation_test_qr()`](https://vlyubchich.github.io/rarefun/reference/permutation_test_qr.md)
   tests model skill by permuting the response and refitting the model.
@@ -89,12 +89,12 @@ ggplot(res_nile$data, aes(x = time, y = value)) +
 identified with isolation
 forest.](getting-started_files/figure-html/nile-1.png)
 
-Annual flow of the Nile River at Aswan with rare events (red) identified
-with isolation forest.
+Figure 1: Annual flow of the Nile River at Aswan with rare events (red)
+identified with isolation forest.
 
-## Utilities
+## 3 Utilities
 
-### Kneedle algorithm
+### 3.1 Kneedle algorithm
 
 The function
 [`kneedle()`](https://vlyubchich.github.io/rarefun/reference/kneedle.md)
@@ -104,7 +104,7 @@ internally by
 [`rare_dbscan()`](https://vlyubchich.github.io/rarefun/reference/rare_dbscan.md)
 to select the DBSCAN parameter `eps`. A common application is
 identifying the number of principal components to keep by finding the
-“elbow” in a scree plot (Figure @ref(fig:kneedle)).
+“elbow” in a scree plot (Figure [2](#fig:kneedle)).
 
 ``` r
 
@@ -132,9 +132,9 @@ ggplot(scree, aes(x = pc, y = variance)) +
 ![PCA scree plot with the detected knee
 point.](getting-started_files/figure-html/kneedle-1.png)
 
-PCA scree plot with the detected knee point.
+Figure 2: PCA scree plot with the detected knee point.
 
-### Spatial point matching
+### 3.2 Spatial point matching
 
 The function
 [`match_spatial_points()`](https://vlyubchich.github.io/rarefun/reference/match_spatial_points.md)
@@ -179,7 +179,7 @@ nrow(matches) == nrow(stations)
 #> [1] TRUE
 ```
 
-## Further reading
+## 4 Further reading
 
 See the help pages for details, for example,
 [`?rare_residuals`](https://vlyubchich.github.io/rarefun/reference/rare_residuals.md),

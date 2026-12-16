@@ -1,6 +1,6 @@
 # Rare events: identification, visualization, and testing
 
-## Introduction
+## 1 Introduction
 
 This vignette shows how to identify rare events (anomalies) in time
 series with `rarefun`, visualize them, and test whether rare events in
@@ -29,12 +29,12 @@ theme_set(theme_minimal())
 library(patchwork)
 ```
 
-## Residual-based anomaly detection (non-seasonal time series)
+## 2 Residual-based anomaly detection (non-seasonal time series)
 
-### Minimal example
+### 2.1 Minimal example
 
 As a minimal example, we use the built-in `BJsales` and `BJsales.lead`
-non-seasonal time series (Figure @ref(fig:BJsales)). The leading
+non-seasonal time series (Figure [1](#fig:BJsales)). The leading
 indicator `BJsales.lead` is known to lead `BJsales` by about 3 time
 steps, which makes these series convenient for illustrating tests of
 lagged associations.
@@ -51,7 +51,7 @@ grid()
 ![BJsales and BJsales.lead time
 series.](rare-events_files/figure-html/BJsales-1.png)
 
-BJsales and BJsales.lead time series.
+Figure 1: BJsales and BJsales.lead time series.
 
 ``` r
 
@@ -78,7 +78,7 @@ res_lead <- rare_residuals(BJsales.lead,
 ```
 
 **Second, visualize the identified anomalies** (Figure
-@ref(fig:rareBJsales)).
+[2](#fig:rareBJsales)).
 
 ``` r
 
@@ -102,7 +102,8 @@ p1 + p2 + plot_layout(ncol = 1, axes = "collect")
 ![Anomalies detected in BJsales and BJsales.lead using isolation
 forest.](rare-events_files/figure-html/rareBJsales-1.png)
 
-Anomalies detected in BJsales and BJsales.lead using isolation forest.
+Figure 2: Anomalies detected in BJsales and BJsales.lead using isolation
+forest.
 
 **Third, study the associations** between the rare events in these two
 time series. Use `ts = TRUE` so that the time series structure is taken
@@ -176,12 +177,12 @@ res_lead$data |>
 #> 14  114 13.87 positive
 ```
 
-### Extended analysis
+### 2.2 Extended analysis
 
 The function
 [`rare_residuals()`](https://vlyubchich.github.io/rarefun/reference/rare_residuals.md)
 also applies the DBSCAN method by default (Figure
-@ref(fig:rareBJsalesDBSCAN); the argument `method` controls which
+[3](#fig:rareBJsalesDBSCAN); the argument `method` controls which
 methods are used), and the same analysis with
 [`mcc()`](https://vlyubchich.github.io/rarefun/reference/mcc.md) can be
 performed on the DBSCAN flags.
@@ -208,7 +209,7 @@ p1 + p2 + plot_layout(ncol = 1, axes = "collect")
 ![Anomalies detected in BJsales and BJsales.lead using
 DBSCAN.](rare-events_files/figure-html/rareBJsalesDBSCAN-1.png)
 
-Anomalies detected in BJsales and BJsales.lead using DBSCAN.
+Figure 3: Anomalies detected in BJsales and BJsales.lead using DBSCAN.
 
 The
 [`rare_residuals()`](https://vlyubchich.github.io/rarefun/reference/rare_residuals.md)
@@ -233,7 +234,7 @@ results_list
 
 The output also contains the original data (`value`) and the residuals
 from the LOESS/STL smoother (`residual`), which can be analyzed further
-(Figure @ref(fig:trendBJsales)).
+(Figure [4](#fig:trendBJsales)).
 
 ``` r
 
@@ -251,7 +252,7 @@ p1 + p2 + plot_layout(ncol = 1, axes = "collect")
 ![BJsales trend and
 residuals.](rare-events_files/figure-html/trendBJsales-1.png)
 
-BJsales trend and residuals.
+Figure 4: BJsales trend and residuals.
 
 If you would like to remove trends in a different way (for example,
 `diff(BJsales)`) or bypass the trend removal step, use the functions
@@ -260,7 +261,7 @@ and
 [`rare_dbscan()`](https://vlyubchich.github.io/rarefun/reference/rare_dbscan.md)
 directly (see [Supporting functions](#supporting-functions)).
 
-### Fisheries example: salmon productivity and sea surface temperature
+### 2.3 Fisheries example: salmon productivity and sea surface temperature
 
 The dataset `PSalmonAK` from the package `FSAdata` contains harvest,
 escapement (spawners), and returns of pink salmon (*Oncorhynchus
@@ -269,7 +270,7 @@ June–November sea surface temperature (SST) off Sitka, Alaska (Quinn and
 Deriso 1999). Returns are already matched to the brood year (returns two
 years later), and SST is matched to the year the juveniles are at sea,
 so all variables in a row refer to the same cohort. We compute the
-productivity index $`\log(R/S)`$, the log of returns per spawner, which
+productivity index \\\log(R/S)\\, the log of returns per spawner, which
 is the response variable in the Ricker stock-recruitment model. (If
 `FSAdata` is not installed, the code in this section is not run.)
 
@@ -298,7 +299,7 @@ rare_sst <- rare_residuals(data.frame(time = salmon$year, value = salmon$SST),
                            iforest_args = list(ntrees = 500))
 ```
 
-Figure @ref(fig:raresalmon) shows the two series with the years flagged
+Figure [5](#fig:raresalmon) shows the two series with the years flagged
 by the isolation forest.
 
 ``` r
@@ -320,9 +321,9 @@ temperature off Sitka, Alaska, by brood year. Points mark rare years
 identified with isolation
 forest.](rare-events_files/figure-html/raresalmon-1.png)
 
-Pink salmon productivity (log returns per spawner) and sea surface
-temperature off Sitka, Alaska, by brood year. Points mark rare years
-identified with isolation forest.
+Figure 5: Pink salmon productivity (log returns per spawner) and sea
+surface temperature off Sitka, Alaska, by brood year. Points mark rare
+years identified with isolation forest.
 
 The flagged years and the direction of each anomaly:
 
@@ -384,7 +385,7 @@ productivity across the whole distribution, not only in rare years, is
 examined with quantile regression in
 [`vignette("qr-interpretation", package = "rarefun")`](https://vlyubchich.github.io/rarefun/articles/qr-interpretation.md).
 
-## Anomaly detection in seasonal time series
+## 3 Anomaly detection in seasonal time series
 
 For seasonal time series, we use the built-in `Annapolis` dataset, which
 contains daily maximum air temperature (`tmax`) and precipitation
@@ -417,7 +418,7 @@ summary(Annapolis)
 #>  Max.   :2024-12-30   Max.   :156.660   Max.   : 39.22
 ```
 
-Visualize the temperature time series (Figure @ref(fig:annapolistmax)).
+Visualize the temperature time series (Figure [6](#fig:annapolistmax)).
 
 ``` r
 
@@ -429,9 +430,9 @@ ggplot(Annapolis, aes(x = date, y = tmax)) +
 ![Daily maximum temperature in Annapolis, Maryland
 (1980-2024).](rare-events_files/figure-html/annapolistmax-1.png)
 
-Daily maximum temperature in Annapolis, Maryland (1980-2024).
+Figure 6: Daily maximum temperature in Annapolis, Maryland (1980-2024).
 
-### Residual-based anomalies
+### 3.1 Residual-based anomalies
 
 We detect anomalies in seasonal time series by first removing the trend
 and seasonal components. The function
@@ -455,7 +456,7 @@ res_tmax <- rare_residuals(tmax_ts,
 ```
 
 Visualize the detected anomalies for the last 10 years (Figure
-@ref(fig:raretmax)). Positive anomalies are not necessarily the highest
+[7](#fig:raretmax)). Positive anomalies are not necessarily the highest
 temperatures but rather days unusually warm for their time of year
 (often in winter and spring), while many negative anomalies correspond
 to the coldest days.
@@ -479,8 +480,8 @@ tmax_anom |>
 ![Anomalies detected in daily maximum temperature using isolation forest
 (2015-2024).](rare-events_files/figure-html/raretmax-1.png)
 
-Anomalies detected in daily maximum temperature using isolation forest
-(2015-2024).
+Figure 7: Anomalies detected in daily maximum temperature using
+isolation forest (2015-2024).
 
 Export the anomalous days for further examination:
 
@@ -509,7 +510,7 @@ table(anomalous_tmax$type)
 ```
 
 Visualize the trend-seasonal component and the residuals (Figure
-@ref(fig:stltmax)). The residuals should be centered around zero and
+[8](#fig:stltmax)). The residuals should be centered around zero and
 show as little pattern as possible, indicating that the STL
 decomposition has removed the trend and seasonal patterns.
 
@@ -530,9 +531,9 @@ p1 + p2 + plot_layout(ncol = 1, axes = "collect")
 ![STL decomposition components for daily maximum
 temperature.](rare-events_files/figure-html/stltmax-1.png)
 
-STL decomposition components for daily maximum temperature.
+Figure 8: STL decomposition components for daily maximum temperature.
 
-### Seasonality shifts
+### 3.2 Seasonality shifts
 
 Beyond isolated anomalies, we can look for shifts relative to a fixed
 baseline climatology. STL adapts its trend and seasonal components over
@@ -559,7 +560,7 @@ res_clim$params$climatology_period
 
 Averaging `residual_fourier` by year and season shows how temperatures
 in each season depart from the 1981–2010 baseline (Figure
-@ref(fig:seasonalshift)).
+[9](#fig:seasonalshift)).
 
 ``` r
 
@@ -592,8 +593,8 @@ ggplot(seasonal_anom, aes(x = year, y = mean_anomaly)) +
 1981-2010 Fourier climatology in Annapolis,
 MD.](rare-events_files/figure-html/seasonalshift-1.png)
 
-Seasonal mean deviations of daily maximum temperature from the 1981-2010
-Fourier climatology in Annapolis, MD.
+Figure 9: Seasonal mean deviations of daily maximum temperature from the
+1981-2010 Fourier climatology in Annapolis, MD.
 
 Winter deviations are the most variable (up to about 3 °C in either
 direction), and in none of the seasons does the departure from the
@@ -604,7 +605,7 @@ biological events using
 [`mcc()`](https://vlyubchich.github.io/rarefun/reference/mcc.md), as in
 the salmon example above.
 
-### Heatwaves and cold spells
+### 3.3 Heatwaves and cold spells
 
 The
 [`rare_heatwaves()`](https://vlyubchich.github.io/rarefun/reference/rare_heatwaves.md)
@@ -654,7 +655,7 @@ hw$events |>
 ```
 
 Visualize the temperature time series with the 90th percentile threshold
-and detected heatwaves (Figure @ref(fig:heatwaves)).
+and detected heatwaves (Figure [10](#fig:heatwaves)).
 
 ``` r
 
@@ -673,10 +674,10 @@ daily tmax; blue line: climatology; green dashed line: 90th percentile
 threshold; red filled areas: heatwaves. Note the heatwaveR syntax for
 filled polygons.](rare-events_files/figure-html/heatwaves-1.png)
 
-Detected heatwaves in Annapolis, MD (last 3 years shown). Black line:
-daily tmax; blue line: climatology; green dashed line: 90th percentile
-threshold; red filled areas: heatwaves. Note the heatwaveR syntax for
-filled polygons.
+Figure 10: Detected heatwaves in Annapolis, MD (last 3 years shown).
+Black line: daily tmax; blue line: climatology; green dashed line: 90th
+percentile threshold; red filled areas: heatwaves. Note the heatwaveR
+syntax for filled polygons.
 
 Detect cold spells by setting `cold_spells = TRUE`:
 
@@ -730,17 +731,17 @@ percentile threshold; blue filled areas: cold spells. Note the default
 ggplot2 syntax for filled
 polygons.](rare-events_files/figure-html/coldspells-1.png)
 
-Detected cold spells in Annapolis, MD (last 3 years shown). Black line:
-daily tmax; blue line: climatology; green dashed line: 10th percentile
-threshold; blue filled areas: cold spells. Note the default ggplot2
-syntax for filled polygons.
+Figure 11: Detected cold spells in Annapolis, MD (last 3 years shown).
+Black line: daily tmax; blue line: climatology; green dashed line: 10th
+percentile threshold; blue filled areas: cold spells. Note the default
+ggplot2 syntax for filled polygons.
 
 Annual counts of heatwave days can be compared with annual biological
 indices, and years with heatwaves can be treated as rare-event
 indicators in
 [`mcc()`](https://vlyubchich.github.io/rarefun/reference/mcc.md). Figure
-@ref(fig:annualhw) shows the number of heatwave days in each year, where
-years with no heatwave days have a count of zero.
+[12](#fig:annualhw) shows the number of heatwave days in each year,
+where years with no heatwave days have a count of zero.
 
 ``` r
 
@@ -774,11 +775,12 @@ ggplot(annual_hw, aes(x = year, y = heatwave_days)) +
 ![Number of heatwave days per year in Annapolis, MD
 (1980-2024).](rare-events_files/figure-html/annualhw-1.png)
 
-Number of heatwave days per year in Annapolis, MD (1980-2024).
+Figure 12: Number of heatwave days per year in Annapolis, MD
+(1980-2024).
 
-## Supporting functions
+## 4 Supporting functions
 
-### Isolation forest
+### 4.1 Isolation forest
 
 The isolation forest algorithm can be applied separately using the
 [`rare_iforest()`](https://vlyubchich.github.io/rarefun/reference/rare_iforest.md)
@@ -821,7 +823,7 @@ See the help page
 [`?rare_iforest`](https://vlyubchich.github.io/rarefun/reference/rare_iforest.md)
 for other examples.
 
-### DBSCAN clustering
+### 4.2 DBSCAN clustering
 
 The DBSCAN clustering algorithm is adapted to label the noise cluster
 (observations not belonging to any cluster) as anomalies. It can be
@@ -860,7 +862,7 @@ for the bivariate data, so most points are labeled as noise (anomalies).
 In such cases, set `eps` and `minPts` manually (see
 [`?rare_dbscan`](https://vlyubchich.github.io/rarefun/reference/rare_dbscan.md))
 and inspect the clusters. The DBSCAN output includes the assigned
-clusters (Figure @ref(fig:dbscan)).
+clusters (Figure [13](#fig:dbscan)).
 
 ``` r
 
@@ -875,7 +877,8 @@ x |>
 ![DBSCAN clustering results for differenced BJsales and
 BJsales.lead.](rare-events_files/figure-html/dbscan-1.png)
 
-DBSCAN clustering results for differenced BJsales and BJsales.lead.
+Figure 13: DBSCAN clustering results for differenced BJsales and
+BJsales.lead.
 
 The `eps` parameter of DBSCAN is selected with the Kneedle algorithm
 (Satopaa et al. 2011), implemented in
@@ -886,7 +889,7 @@ and
 [`?rare_dbscan`](https://vlyubchich.github.io/rarefun/reference/rare_dbscan.md)
 for details.
 
-## Best practices
+## 5 Best practices
 
 1.  **Data processing**: check for missing values and consider
     transformations (for example, log of abundance) before applying
