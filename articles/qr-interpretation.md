@@ -47,12 +47,15 @@ temperature (SST) off Sitka, Alaska, in the year the juveniles enter the
 ocean (Quinn and Deriso 1999).
 
 The Ricker stock-recruitment model (Ricker 1954) with an environmental
-covariate is linear on the log scale: \\\log(R/S) = a - bS + cT +
-\varepsilon,\\ where \\R\\ is returns, \\S\\ is spawners, and \\T\\ is
-SST. Here \\a\\ is the productivity at low stock size, \\b\\ represents
-density dependence, and \\c\\ is the SST effect. Quantile regression
-estimates these parameters separately for each quantile \\\tau\\ of
-\\\log(R/S)\\. We express escapement in millions of fish.
+covariate is linear on the log scale:
+``` math
+\log(R/S) = a - bS + cT + \varepsilon,
+```
+where $`R`$ is returns, $`S`$ is spawners, and $`T`$ is SST. Here $`a`$
+is the productivity at low stock size, $`b`$ represents density
+dependence, and $`c`$ is the SST effect. Quantile regression estimates
+these parameters separately for each quantile $`\tau`$ of $`\log(R/S)`$.
+We express escapement in millions of fish.
 
 ``` r
 
@@ -96,7 +99,7 @@ Figure 1: Pink salmon productivity, log(R/S), versus escapement and sea
 surface temperature (SST).
 
 With 30 observations, extreme quantiles are estimated from few data
-points, so we use \\\tau \in \\0.1, 0.5, 0.9\\\\ and interpret the outer
+points, so we use $`\tau \in \{0.1, 0.5, 0.9\}`$ and interpret the outer
 quantiles with caution.
 
 ``` r

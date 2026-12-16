@@ -3,14 +3,14 @@
 ## 1 Introduction
 
 Least-squares regression is evaluated with the mean squared error and
-\\R^2\\, but these measures are not suitable for quantile regression,
+$`R^2`$, but these measures are not suitable for quantile regression,
 which minimizes a different loss. This vignette shows how to evaluate
 quantile regression models with three functions:
 
 - [`pinball_loss()`](https://vlyubchich.github.io/rarefun/reference/pinball_loss.md)
   computes the mean pinball (check) loss for one quantile;
 - [`gof_qr()`](https://vlyubchich.github.io/rarefun/reference/gof_qr.md)
-  computes the goodness-of-fit measures \\R^1\\ and ATWE of Haupt et
+  computes the goodness-of-fit measures $`R^1`$ and ATWE of Haupt et
   al. (2011) for several quantiles at once;
 - [`permutation_test_qr()`](https://vlyubchich.github.io/rarefun/reference/permutation_test_qr.md)
   tests whether a model has more skill than expected by chance, by
@@ -35,15 +35,18 @@ library(ranger)
 
 ## 2 Pinball loss
 
-For a quantile probability \\\tau\\ and residual \\u = y - \hat{y}\\,
-the check function (Koenker and Bassett 1978) is \\\rho\_\tau(u) =
-(\tau - I\_{u\<0})\\u,\\ which equals \\\tau u\\ for \\u \ge 0\\
-(under-prediction) and \\(\tau - 1)u\\ for \\u \< 0\\ (over-prediction).
-The pinball loss is the average of \\\rho\_\tau(u)\\ over observations.
-For \\\tau = 0.9\\, under-predicting costs nine times more than
-over-predicting by the same amount, so the loss is minimized by the 0.9
-quantile (Figure [1](#fig:checkfun)). For \\\tau = 0.5\\, the loss is
-half the mean absolute error.
+For a quantile probability $`\tau`$ and residual $`u = y - \hat{y}`$,
+the check function (Koenker and Bassett 1978) is
+``` math
+\rho_\tau(u) = (\tau - I_{u<0})\,u,
+```
+which equals $`\tau u`$ for $`u \ge 0`$ (under-prediction) and
+$`(\tau - 1)u`$ for $`u < 0`$ (over-prediction). The pinball loss is the
+average of $`\rho_\tau(u)`$ over observations. For $`\tau = 0.9`$,
+under-predicting costs nine times more than over-predicting by the same
+amount, so the loss is minimized by the 0.9 quantile (Figure
+[1](#fig:checkfun)). For $`\tau = 0.5`$, the loss is half the mean
+absolute error.
 
 ``` r
 
@@ -75,7 +78,7 @@ pinball_loss(obs = y, pred = 3, tau = 0.9)
 ```
 
 For a fixed set of observations, the constant prediction that minimizes
-the pinball loss is a sample \\\tau\\-quantile, which makes the pinball
+the pinball loss is a sample $`\tau`$-quantile, which makes the pinball
 loss a natural score for quantile predictions:
 
 ``` r
@@ -97,27 +100,31 @@ value for small samples. Missing values propagate unless `na.rm = TRUE`.
 Unlike
 [`gof_qr()`](https://vlyubchich.github.io/rarefun/reference/gof_qr.md),
 [`pinball_loss()`](https://vlyubchich.github.io/rarefun/reference/pinball_loss.md)
-also accepts \\\tau = 0\\ and \\\tau = 1\\.
+also accepts $`\tau = 0`$ and $`\tau = 1`$.
 
 ## 3 Goodness-of-fit measures: R1 and ATWE
 
-Haupt et al. (2011) define two measures for a quantile \\\tau\\. The
-average \\\tau\\-weighted absolute error is the pinball loss of the
-model, \\\mathrm{ATWE}(\tau) = n^{-1} \sum\_{i=1}^n \rho\_\tau(y_i -
-\hat{y}\_i(\tau)),\\ and \\R^1\\ compares it with the loss of a baseline
-model that predicts the observed \\\tau\\-quantile \\y\_\tau\\ for every
-observation: \\R^1(\tau) = 1 - \frac{\sum\_{i=1}^n \rho\_\tau(y_i -
-\hat{y}\_i(\tau))}{\sum\_{i=1}^n \rho\_\tau(y_i - y\_\tau)}.\\ Following
-the result above,
+Haupt et al. (2011) define two measures for a quantile $`\tau`$. The
+average $`\tau`$-weighted absolute error is the pinball loss of the
+model,
+``` math
+\mathrm{ATWE}(\tau) = n^{-1} \sum_{i=1}^n \rho_\tau(y_i - \hat{y}_i(\tau)),
+```
+and $`R^1`$ compares it with the loss of a baseline model that predicts
+the observed $`\tau`$-quantile $`y_\tau`$ for every observation:
+``` math
+R^1(\tau) = 1 - \frac{\sum_{i=1}^n \rho_\tau(y_i - \hat{y}_i(\tau))}{\sum_{i=1}^n \rho_\tau(y_i - y_\tau)}.
+```
+Following the result above,
 [`gof_qr()`](https://vlyubchich.github.io/rarefun/reference/gof_qr.md)
-uses the type 1 sample quantile for \\y\_\tau\\, so the baseline is the
-best constant prediction. \\R^1\\ is an analogue of \\R^2\\: it equals 0
+uses the type 1 sample quantile for $`y_\tau`$, so the baseline is the
+best constant prediction. $`R^1`$ is an analogue of $`R^2`$: it equals 0
 when the model is no better than the constant quantile, and 1 for
 perfect predictions. In sample, quantile regression with an intercept
-cannot do worse than the best constant, so \\R^1 \ge 0\\. It can be
+cannot do worse than the best constant, so $`R^1 \ge 0`$. It can be
 negative out of sample, when the model predicts worse than the constant
-quantile. Lower ATWE and higher \\R^1\\ are better. ATWE is in the units
-of the response, while \\R^1\\ is unitless.
+quantile. Lower ATWE and higher $`R^1`$ are better. ATWE is in the units
+of the response, while $`R^1`$ is unitless.
 
 ### 3.1 Example: length-weight relationships of lake fish
 
@@ -181,7 +188,7 @@ c(train = nrow(train), test = nrow(test))
 #>   345   148
 ```
 
-Fit three models on the training set for \\\tau \in \\0.1, 0.5, 0.9\\\\:
+Fit three models on the training set for $`\tau \in \{0.1, 0.5, 0.9\}`$:
 linear quantile regression with a common slope, linear quantile
 regression with species-specific slopes, and a quantile random forest.
 The interaction model may print a warning that the solution may be
@@ -285,7 +292,7 @@ lapply(gof_all, round, 3)
 #> ATWE         0.069         0.121         0.073
 ```
 
-The linear models have higher \\R^1\\ and lower ATWE than the quantile
+The linear models have higher $`R^1`$ and lower ATWE than the quantile
 random forest at all three quantiles, and allowing species-specific
 slopes changes the results little. This is expected: the allometric
 length-weight relationship is close to linear on the log scale, which
@@ -293,26 +300,26 @@ the linear models capture with few parameters, whereas the forest
 approximates it with steps. The more flexible model is not always
 better, which is why out-of-sample comparisons are useful.
 
-Note that out of sample, the denominator of \\R^1\\ uses the quantile of
-the *testing* data, so \\R^1\\ measures improvement over a constant
+Note that out of sample, the denominator of $`R^1`$ uses the quantile of
+the *testing* data, so $`R^1`$ measures improvement over a constant
 prediction that has access to the test-set quantile.
 
 ## 4 Permutation tests
 
 Goodness-of-fit measures computed on the data used for fitting are
 optimistic, and with small samples, even a model with no real predictive
-skill can achieve a positive \\R^1\\.
+skill can achieve a positive $`R^1`$.
 [`permutation_test_qr()`](https://vlyubchich.github.io/rarefun/reference/permutation_test_qr.md)
 assesses whether the observed fit is better than expected under the null
 hypothesis that the response is unrelated to the predictors:
 
-1.  compute \\R^1\\ and the pinball loss for the model fitted to the
+1.  compute $`R^1`$ and the pinball loss for the model fitted to the
     observed data;
 2.  permute the response (globally or within groups), refit the model to
     the permuted data, and compute the statistics on the same permuted
     data;
 3.  repeat `MC` times and compute Monte Carlo p-values: the proportion
-    of permutations with \\R^1\\ at least as large as observed (upper
+    of permutations with $`R^1`$ at least as large as observed (upper
     tail) and with pinball loss at least as small as observed (lower
     tail), using the plus-one correction.
 
@@ -330,7 +337,7 @@ We return to the pink salmon data used in
 [`vignette("qr-interpretation", package = "rarefun")`](https://vlyubchich.github.io/rarefun/articles/qr-interpretation.md):
 30 brood years of escapement and returns, with sea surface temperature
 (SST) off Sitka, Alaska (Quinn and Deriso 1999). The response is the log
-of returns per spawner, \\\log(R/S)\\, and the predictors are escapement
+of returns per spawner, $`\log(R/S)`$, and the predictors are escapement
 (millions of fish) and SST, following a Ricker model with an
 environmental covariate (Ricker 1954).
 
@@ -382,14 +389,14 @@ The printed summary is also available as a data frame with
 `summary(pt_ricker)`, and the full permutation distributions are stored
 in `pt_ricker$permutation_R1` and `pt_ricker$permutation_pinball_loss`.
 
-The observed in-sample \\R^1\\ values are modest, but larger than in
+The observed in-sample $`R^1`$ values are modest, but larger than in
 most permutations, giving small p-values at each quantile. Note that the
-p-values for \\R^1\\ and for the pinball loss are identical. Permuting
+p-values for $`R^1`$ and for the pinball loss are identical. Permuting
 the response does not change its empirical quantiles, so the baseline
-loss in the denominator of \\R^1\\ is the same for all permutations, and
-\\R^1\\ is a decreasing function of the pinball loss. The two statistics
+loss in the denominator of $`R^1`$ is the same for all permutations, and
+$`R^1`$ is a decreasing function of the pinball loss. The two statistics
 therefore order the permutations identically; both are reported because
-\\R^1\\ is easier to interpret, while the pinball loss is in the units
+$`R^1`$ is easier to interpret, while the pinball loss is in the units
 of the response.
 
 The [`plot()`](https://rdrr.io/r/graphics/plot.default.html) method
@@ -479,12 +486,12 @@ apply(pt_lw$permutation_R1, 2, range)
 ```
 
 Even with the response permuted within species, the refitted models
-reach \\R^1\\ values well above zero because species alone explains much
+reach $`R^1`$ values well above zero because species alone explains much
 of the variation in weight. A global permutation would destroy the
 species effect as well and would compare the observed model with an
 unrealistically weak null. None of the 199 permutations reached the
-observed \\R^1\\, so the p-values equal the smallest possible value,
-\\1/(\mathrm{MC} + 1) = 0.005\\; increase `MC` for finer resolution.
+observed $`R^1`$, so the p-values equal the smallest possible value,
+$`1/(\mathrm{MC} + 1) = 0.005`$; increase `MC` for finer resolution.
 
 ### 4.3 Computational notes
 
@@ -520,7 +527,7 @@ future::plan("sequential")
 
 - Statistics are computed in sample for each refit. Flexible models such
   as random forests fit their training data very closely, so both the
-  observed and permuted \\R^1\\ can be high, and the test may have
+  observed and permuted $`R^1`$ can be high, and the test may have
   little power. For such models, consider comparing out-of-sample
   performance with
   [`gof_qr()`](https://vlyubchich.github.io/rarefun/reference/gof_qr.md)
@@ -535,7 +542,7 @@ future::plan("sequential")
 | Function | Purpose | Notes |
 |----|----|----|
 | [`pinball_loss()`](https://vlyubchich.github.io/rarefun/reference/pinball_loss.md) | Mean check loss for one quantile | Accepts a scalar prediction; `tau` in \[0, 1\]; `na.rm` option |
-| [`gof_qr()`](https://vlyubchich.github.io/rarefun/reference/gof_qr.md) | \\R^1\\ and ATWE for one or more quantiles | Infers `tau` from [`rq()`](https://rdrr.io/pkg/quantreg/man/rq.html) and [`ranger()`](http://imbs-hl.github.io/ranger/reference/ranger.md) column names |
+| [`gof_qr()`](https://vlyubchich.github.io/rarefun/reference/gof_qr.md) | $`R^1`$ and ATWE for one or more quantiles | Infers `tau` from [`rq()`](https://rdrr.io/pkg/quantreg/man/rq.html) and [`ranger()`](http://imbs-hl.github.io/ranger/reference/ranger.md) column names |
 | [`permutation_test_qr()`](https://vlyubchich.github.io/rarefun/reference/permutation_test_qr.md) | Permutation test of model skill | User-defined `fit_fn` and `predict_fn`; optional `group_col`; reproducible with `seed`; `parallel = TRUE` with `future`; [`print()`](https://rdrr.io/r/base/print.html), [`summary()`](https://rdrr.io/r/base/summary.html), [`plot()`](https://rdrr.io/r/graphics/plot.default.html) methods |
 
 ## References

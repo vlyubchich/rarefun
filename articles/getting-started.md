@@ -61,7 +61,7 @@ environmental and fisheries data examples.
 - [`pinball_loss()`](https://vlyubchich.github.io/rarefun/reference/pinball_loss.md)
   computes the mean pinball (check) loss;
 - [`gof_qr()`](https://vlyubchich.github.io/rarefun/reference/gof_qr.md)
-  computes the goodness-of-fit measures \\R^1\\ and ATWE of Haupt et
+  computes the goodness-of-fit measures $`R^1`$ and ATWE of Haupt et
   al. (2011);
 - [`permutation_test_qr()`](https://vlyubchich.github.io/rarefun/reference/permutation_test_qr.md)
   tests model skill by permuting the response and refitting the model.

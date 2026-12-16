@@ -270,7 +270,7 @@ June–November sea surface temperature (SST) off Sitka, Alaska (Quinn and
 Deriso 1999). Returns are already matched to the brood year (returns two
 years later), and SST is matched to the year the juveniles are at sea,
 so all variables in a row refer to the same cohort. We compute the
-productivity index \\\log(R/S)\\, the log of returns per spawner, which
+productivity index $`\log(R/S)`$, the log of returns per spawner, which
 is the response variable in the Ricker stock-recruitment model. (If
 `FSAdata` is not installed, the code in this section is not run.)
 

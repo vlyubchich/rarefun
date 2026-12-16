@@ -263,7 +263,7 @@ Figure 4: BJsales trend and residuals.
 </h3>
 <p>The dataset <code>PSalmonAK</code> from the package <code>FSAdata</code> contains harvest, escapement (spawners), and returns of pink salmon (<em>Oncorhynchus gorbuscha</em>) in northern Southeast Alaska, along with the average June–November sea surface temperature (SST) off Sitka, Alaska <span class="citation">(Quinn and Deriso 1999)</span>.
 Returns are already matched to the brood year (returns two years later), and SST is matched to the year the juveniles are at sea, so all variables in a row refer to the same cohort.
-We compute the productivity index <span class="math inline">\(\log(R/S)\)</span>, the log of returns per spawner, which is the response variable in the Ricker stock-recruitment model.
+We compute the productivity index <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>R</mi><mi>/</mi><mi>S</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\log(R/S)</annotation></semantics></math>, the log of returns per spawner, which is the response variable in the Ricker stock-recruitment model.
 (If <code>FSAdata</code> is not installed, the code in this section is not run.)</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">PSalmonAK</span>, package <span class="op">=</span> <span class="st">"FSAdata"</span><span class="op">)</span></span>
