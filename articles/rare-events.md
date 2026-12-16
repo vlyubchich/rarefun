@@ -880,7 +880,7 @@ BJsales.lead.](rare-events_files/figure-html/dbscan-1.png)
 Figure 13: DBSCAN clustering results for differenced BJsales and
 BJsales.lead.
 
-The `eps` parameter of DBSCAN is selected with the Kneedle algorithm
+The `eps` parameter of DBSCAN is selected with the kneedle algorithm
 (Satopaa et al. 2011), implemented in
 [`kneedle()`](https://vlyubchich.github.io/rarefun/reference/kneedle.md);
 see

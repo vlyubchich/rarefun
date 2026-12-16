@@ -14,7 +14,7 @@ coefficient and bootstrap inference for time series. Provides
 goodness-of-fit measures for quantile regression (Haupt et al., 2011,
 [doi:10.1080/02664763.2011.573542](https://doi.org/10.1080/02664763.2011.573542)
 ) with permutation tests, partial dependence for quantile regression and
-quantile random forests, knee-point detection via the Kneedle algorithm
+quantile random forests, knee-point detection via the kneedle algorithm
 (Satopaa et al., 2011,
 [doi:10.1109/ICDCSW.2011.20](https://doi.org/10.1109/ICDCSW.2011.20) ),
 and spatial point matching.

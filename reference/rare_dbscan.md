@@ -63,7 +63,7 @@ A list containing:
 DBSCAN identifies clusters based on density, labeling points that do not
 belong to any dense cluster as noise (cluster 0), which are treated as
 rare events. If `eps` is not specified, it is estimated using the
-Kneedle algorithm of Satopaa et al. (2011) on the sorted k-nearest
+kneedle algorithm of Satopaa et al. (2011) on the sorted k-nearest
 neighbor distances (where k = `minPts - 1`). If `minPts` is not
 specified, it is computed as max(2 \* ncol(x), 3). Scaling is
 recommended to ensure features contribute equally to distance

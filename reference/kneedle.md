@@ -1,6 +1,6 @@
 # Detect Knee Point in a Curve Using the Kneedle Algorithm
 
-This function implements the Kneedle algorithm to detect the "knee" or
+This function implements the kneedle algorithm to detect the "knee" or
 "elbow" point in a curve, as described by Satopaa et al. (2011) . The
 knee point is the point of maximum curvature, often used to identify a
 transition in data behavior (e.g., optimal clustering parameters). The
@@ -55,7 +55,7 @@ The code is adapted from
 <https://github.com/etam4260/kneedle/blob/main/R/kneedle.R> (copyright
 2022 kneedle authors), licensed under the MIT license.
 
-The Kneedle algorithm detects the knee point by normalizing the input
+The kneedle algorithm detects the knee point by normalizing the input
 data to \[0, 1\], computing the difference between the normalized curve
 and a reference line (x = y or x = 1 - y, depending on direction and
 concavity), and identifying peaks in the difference curve. The first
