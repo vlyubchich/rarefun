@@ -8,9 +8,7 @@
 
 ## Overview
 
-`rarefun` is an R package for detecting and analyzing rare events in environmental and ecological data, and for interpreting and evaluating quantile regression models, which describe the tails of a response distribution.
-
-Website: https://vlyubchich.github.io/rarefun/
+[`rarefun`](https://vlyubchich.github.io/rarefun/) is an R package for detecting and analyzing rare events in environmental and ecological data, and for interpreting and evaluating quantile regression models, which describe the tails of a response distribution.
 
 ## Features
 
@@ -31,40 +29,50 @@ Website: https://vlyubchich.github.io/rarefun/
 - **Spatial utilities:**
   - Matching points based on geographic coordinates (`match_spatial_points`), including fast nearest neighbor search
 
-## Vignettes
-
-```r
-vignette("getting-started", package = "rarefun")    # overview
-vignette("rare-events", package = "rarefun")        # rare events: identification, visualization, testing
-vignette("qr-interpretation", package = "rarefun")  # partial dependence for quantile regression
-vignette("qr-goodness-of-fit", package = "rarefun") # goodness of fit for quantile regression
-```
-
-To build the vignettes when installing from GitHub, use
-`devtools::install_github("vlyubchich/rarefun", build_vignettes = TRUE)`.
 
 ## Installation
 
-You can install the development version of rarefun from GitHub:
+Install the released version from CRAN:
+
+```r
+install.packages("rarefun")
+```
+
+Install the development version from GitHub:
 
 ```r
 # install.packages("devtools")
 devtools::install_github("vlyubchich/rarefun")
 ```
 
+To install the GitHub version with the vignettes built locally, which requires the suggested packages (`bookdown`, `knitr`, `rmarkdown`) and Pandoc:
+
+```r
+devtools::install_github("vlyubchich/rarefun",
+                         build_vignettes = TRUE,
+                         dependencies = TRUE)
+browseVignettes("rarefun")
+```
+
+If you have a local clone of the repository, you can also build the vignettes from the package root with `devtools::build_vignettes()`. The rendered vignettes are then listed by `browseVignettes("rarefun")`.
+
 ## Usage
 
 ```r
 library(rarefun)
 
-# Example: Detect anomalies using Isolation Forest
-set.seed(123)
-data <- matrix(rnorm(1000), nrow = 500)
-data[1:5, ] <- data[1:5, ] + 10  # Add some outliers
+# Detect rare events in the daily maximum temperature of Annapolis, Maryland, USA (1980-2024)
+data(Annapolis)
+x <- data.frame(time = Annapolis$date, value = Annapolis$tmax)
 
-result <- rare_iforest(data, ntrees = 100, threshold = 0.7)
-table(result$is_anomaly)
+result <- rare_residuals(x,
+                         seasonal = TRUE, period = 365.25,
+                         method = "iforest",
+                         iforest_args = list(ntrees = 100))
+table(result$data$is_anomaly_iforest)
 ```
+
+The dataset `Annapolis` also includes daily precipitation (`pcp`). See `?Annapolis` for details and `?rare_residuals` for more options.
 
 ## Citation
 
