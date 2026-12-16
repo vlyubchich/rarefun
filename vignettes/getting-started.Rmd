@@ -6,6 +6,8 @@ output:
         fig_caption: yes
         toc: true
         toc_depth: 2
+pkgdown:
+  as_is: true
 vignette: >
   %\VignetteIndexEntry{Getting started with rarefun}
   %\VignetteEncoding{UTF-8}

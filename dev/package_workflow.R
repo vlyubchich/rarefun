@@ -3,6 +3,9 @@
 # install.packages("roxygen2")
 devtools::document()
 
+# Install so future workers load the current code
+devtools::install()
+
 # Reload the package and run tests
 devtools::load_all()
 devtools::test()

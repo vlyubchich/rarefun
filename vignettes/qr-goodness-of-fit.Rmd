@@ -6,6 +6,8 @@ output:
         fig_caption: yes
         toc: true
         toc_depth: 3
+pkgdown:
+  as_is: true
 bibliography: references.bib
 vignette: >
   %\VignetteIndexEntry{Goodness of fit for quantile regression}
